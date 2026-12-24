@@ -123,7 +123,7 @@ class Agents:
             lines.append(f"\n{r['name']} ({r['symbol']}, {r['sector'] or r['kind']}): price {q.get('price')}, today {q.get('pct') or 0:+.1f}%. Trend: {t['word']} since {t['since']} ({t['against']} of 7 checks point down).")
             lines.append("Why today: " + s["explain"]["text"])
             if v:
-                lines += [f"{h['over']}: {h['word']}" + (f", {h['chance']:.0f} in 100 to beat a typical stock" if h["chance"] is not None else "") + ". " + "; ".join(w["text"] for w in h["why"][:3]) for h in v["horizons"]]
+                lines += [f"{h['over']}: {h['word']}" + (f", {h['chance']:.0f} in 100 to beat a typical stock" + (", which is a coin toss: nobody can tell which way it goes" if h["word"] == "No edge" else "") if h["chance"] is not None else "") + ". " + "; ".join(w["text"] for w in h["why"][:3]) for h in v["horizons"]]
                 lines.append("Past: " + ", ".join(f"{k} {x['pct']:+.0f}% (market {x['bench']:+.0f}%)" for k, x in v["past"].items() if x["pct"] is not None and x["bench"] is not None))
             lines.append("Figures: " + ", ".join(f"{m['label']} {m['value']:,.1f}{'%' if '%' in m['unit'] else ''}" for k, m in s["company"]["metrics"].items() if k != "mcap"))
             lines += [f"News {n['at'][:10]} ({n['source']}): {n['title']}" for n in s["news"][:6]]

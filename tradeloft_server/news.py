@@ -53,15 +53,23 @@ SECTOR_WORDS = {"Information Technology": r"\bit (?:stocks|sector|services|compa
 SECTOR_RE = {k: re.compile(v, re.I) for k, v in SECTOR_WORDS.items()}
 PLAIN = {"india", "indian", "new", "bank", "power", "steel", "oil", "gold", "first", "global", "national", "general", "united", "capital", "finance", "ideal", "future", "prime", "max", "star", "sun", "one", "titan", "trent",
          "bharat", "hindustan", "tata", "reliance", "adani", "bajaj", "mahindra", "jsw", "birla", "godrej", "asian", "motor", "motors", "energy", "infra", "foods", "steel", "life", "home", "house", "gas", "coal", "power grid",
-         "visa", "ford", "apple", "target", "gap", "block", "match", "best", "strategy", "nike"}
+         "visa", "ford", "apple", "target", "gap", "block", "match", "best", "strategy", "nike", "premier",
+         # first two words of a longer name that mean something else on their own
+         "central bank", "central mine", "state bank", "life insurance", "general insurance", "new india", "aditya birla", "gujarat state", "indian energy", "indian metals", "indian railway", "indian renewable", "south indian"}
+# Houses that are quoted about other companies far more often than they are the news themselves
+HOUSES = {"NSE:MOTILALOFS", "NSE:NUVAMA", "NSE:JMFINANCIL", "NSE:ANANDRATHI", "NSE:ANGELONE", "NSE:IIFLCAPS", "NSE:EMKAY", "NSE:GEOJITFSL", "NSE:CHOICEIN", "NSE:CRISIL", "NSE:ICRA", "NSE:CARERATING",
+          "US:GS", "US:JPM", "US:MS", "US:BAC", "US:C", "US:UBS"}
+OPINES = re.compile(r"\b(?:sees?|says?|expects?|picks?|initiates?|targets?|bullish|bearish|neutral|buy|sell|overweight|underweight|upgrades?|downgrades?|recommends?|prefers?|favou?rs?|bets?|betting|forecasts?|ideas?|brokerages?)\b", re.I)
 KEEP = {"titan", "trent", "nike", "ford", "apple", "visa"}
-ALIASES = {"NSE:RELIANCE": ["reliance industries", "ril"], "NSE:HDFCBANK": ["hdfc bank"], "NSE:ICICIBANK": ["icici bank"], "NSE:SBIN": ["sbi", "state bank"], "NSE:TCS": ["tcs", "tata consultancy"], "NSE:INFY": ["infosys"],
+ALIASES = {"NSE:RELIANCE": ["reliance industries", "ril"], "NSE:HDFCBANK": ["hdfc bank"], "NSE:ICICIBANK": ["icici bank"], "NSE:SBIN": ["sbi", "state bank of india"], "NSE:TCS": ["tcs", "tata consultancy"], "NSE:INFY": ["infosys"],
            "NSE:LT": ["l&t", "larsen"], "NSE:M&M": ["m&m", "mahindra & mahindra", "mahindra and mahindra"], "NSE:HINDUNILVR": ["hul", "hindustan unilever"], "NSE:HAL": ["hal", "hindustan aeronautics"], "NSE:BEL": ["bel", "bharat electronics"],
            "NSE:BHARTIARTL": ["airtel", "bharti airtel"], "NSE:KOTAKBANK": ["kotak mahindra bank", "kotak bank"], "NSE:AXISBANK": ["axis bank"], "NSE:ITC": ["itc"], "NSE:ONGC": ["ongc"], "NSE:NTPC": ["ntpc"], "NSE:POWERGRID": ["power grid"],
            "NSE:COALINDIA": ["coal india"], "NSE:TATASTEEL": ["tata steel"], "NSE:TATAPOWER": ["tata power"], "NSE:JSWSTEEL": ["jsw steel"], "NSE:HINDALCO": ["hindalco"], "NSE:SUNPHARMA": ["sun pharma"], "NSE:DRREDDY": ["dr reddy"],
            "NSE:MARUTI": ["maruti"], "NSE:BAJFINANCE": ["bajaj finance"], "NSE:BAJAJFINSV": ["bajaj finserv"], "NSE:BAJAJ-AUTO": ["bajaj auto"], "NSE:ASIANPAINT": ["asian paints"], "NSE:INDIGO": ["indigo", "interglobe"], "NSE:ETERNAL": ["eternal", "zomato"],
            "NSE:IOC": ["indian oil", "ioc", "iocl"], "NSE:BPCL": ["bpcl", "bharat petroleum"], "NSE:HINDPETRO": ["hpcl", "hindustan petroleum"], "NSE:HCLTECH": ["hcltech", "hcl tech"], "NSE:TECHM": ["tech mahindra"], "NSE:WIPRO": ["wipro"],
            "NSE:VEDL": ["vedanta"], "NSE:HINDZINC": ["hindustan zinc"], "NSE:SUZLON": ["suzlon"], "NSE:BHEL": ["bhel"], "NSE:GAIL": ["gail"], "NSE:DLF": ["dlf"], "NSE:PFC": ["power finance corporation"], "NSE:RECLTD": ["rec ltd"], "NSE:LTIM": ["ltimindtree"],
+           "NSE:LICI": ["lic", "life insurance corporation"], "NSE:GICRE": ["gic re"], "NSE:NIACL": ["new india assurance"], "NSE:IRFC": ["irfc", "indian railway finance"], "NSE:IRCTC": ["irctc"], "NSE:IREDA": ["ireda"], "NSE:IEX": ["iex", "indian energy exchange"],
+           "NSE:HUDCO": ["hudco"], "NSE:CONCOR": ["concor", "container corporation"], "NSE:SCI": ["shipping corporation"], "NSE:CENTRALBK": ["central bank of india"], "NSE:BANKINDIA": ["bank of india"],
            "US:GOOGL": ["google", "alphabet"], "US:META": ["meta platforms", "facebook"], "US:NVDA": ["nvidia"], "US:TSM": ["tsmc"], "US:BA": ["boeing"], "US:JPM": ["jpmorgan"], "US:GS": ["goldman sachs"], "US:LLY": ["eli lilly"], "US:F": ["ford motor"], "US:V": ["visa inc"]}
 
 
@@ -166,9 +174,9 @@ class News:
             if len(n) >= 4 and (n not in PLAIN or n in KEEP) and (" " in n or len(n) >= 5):
                 by.setdefault(n, r["id"])
             words = n.split()
-            if len(words) >= 3 and r["groups"] != "[]" and len(" ".join(words[:2])) >= 9:
+            if len(words) >= 3 and r["groups"] != "[]" and len(" ".join(words[:2])) >= 9 and " ".join(words[:2]) not in PLAIN and words[1] not in ("of", "and", "&"):
                 by.setdefault(" ".join(words[:2]), r["id"])
-        pat = re.compile(r"(?<![\w&])(" + "|".join(re.escape(k) for k in sorted(by, key=len, reverse=True)) + r")(?![\w])", re.I)
+        pat = re.compile(r"(?<![\w&])(?<!reserve )(" + "|".join(re.escape(k) for k in sorted(by, key=len, reverse=True)) + r")(?![\w])(?! (?:securities|research|mutual funds?|mf|caps)\b)", re.I)
         self._names = (time.time(), pat, by)
         return pat, by
 
@@ -178,7 +186,12 @@ class News:
         for x in pat.finditer(title):
             out[by[x.group(1).lower()]] = "headline"
         for x in pat.finditer(summary):
-            out.setdefault(by[x.group(1).lower()], "text")
+            if by[x.group(1).lower()] not in HOUSES:
+                out.setdefault(by[x.group(1).lower()], "text")
+        firms = [i for i, how in out.items() if how == "headline"]
+        for i in HOUSES & set(firms):
+            if len(firms) > 1 or OPINES.search(title):
+                del out[i]
         for k, p in DRIVER_RE.items():
             if p.search(title):
                 out.setdefault(k, "headline")
@@ -345,13 +358,22 @@ class News:
           AND (l.target IN (SELECT id FROM list_items) OR l.target LIKE 'DRV:%' OR (l.target='IDX:NIFTY50' AND n.event<>'')) ORDER BY n.at DESC LIMIT ?""", (time.time() - 2 * 86400, limit))
         done = 0
         for r in rows:
-            names = self.m.names(x["target"] for x in self.db.q("SELECT target FROM news_links WHERE n=?", (r["n"],)))
-            got = self.ai.read_story(r["title"], r["summary"], [v["name"] for v in names.values()][:4])
-            if got is None:
+            if not self.read_one(r):
                 break
-            self.db.x("UPDATE news SET read_by=?, event=COALESCE(NULLIF(?,''),event), lean=?, why=? WHERE n=?", (got["by"], got["event"], got["lean"], "" if self.words(got["why"] or "") <= self.words(r["title"]) else got["why"], r["n"]))
             done += 1
         return done
+
+    def read_one(self, r: dict[str, Any]) -> bool:
+        linked = {x["target"]: x["how"] for x in self.db.q("SELECT target,how FROM news_links WHERE n=?", (r["n"],))}
+        order = [i for i, _ in sorted(self.about(r["title"], r["summary"]), key=lambda x: x[1] != "headline")]     # who the headline names, in its order
+        names, ids = self.m.names(linked), sorted(linked, key=lambda i: (linked[i] == "text", order.index(i) if i in order else 99))
+        ids = [i for i in ids if i in names][:4]
+        got = self.ai.read_story(r["title"], r["summary"], [names[i]["name"] for i in ids], bool(ids) and ids[0].startswith("DRV:"))
+        if got is None:
+            return False
+        why = "" if self.words(got["why"] or "") <= self.words(r["title"]) else got["why"]
+        self.db.x("UPDATE news SET read_by=?, event=COALESCE(NULLIF(?,''),event), lean=?, why=? WHERE n=?", (got["by"], got["event"], got["lean"], why, r["n"]))
+        return True
 
     # ------------------------------------------------------------ giving stories out
 

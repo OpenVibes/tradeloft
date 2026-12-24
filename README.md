@@ -71,7 +71,7 @@ The [latest release](https://github.com/OpenVibes/tradeloft/releases/latest) has
 
 ## Quick start
 
-The repository is private for now, so cloning takes an account with access. You need Docker with Compose v2 on a machine you own. [Ollama](https://ollama.com) on the same machine is optional: with it, a small local model reads headlines and writes short notes.
+The repository is private for now, so cloning takes an account with access. You need Docker with Compose v2 on a machine you own. [Ollama](https://ollama.com) on the same machine is optional: with it, a local model reads headlines and answers questions when no agent is connected.
 
 ```bash
 git clone https://github.com/OpenVibes/tradeloft
@@ -168,8 +168,8 @@ Put these in `server/.env`. All are optional.
 | `TRADELOFT_UNIVERSE` | `nifty500` | Stocks that Picks and the screener read: `nifty50`, `nifty100`, `nifty200`, `nifty500`, `total` |
 | `TRADELOFT_AI` | `on` | `off` never calls Ollama |
 | `TRADELOFT_OLLAMA` | `http://127.0.0.1:11434` | Where Ollama is |
-| `TRADELOFT_MODEL` | `qwen2.5:7b` | Writes short notes |
-| `TRADELOFT_FAST_MODEL` | `qwen2.5:3b` | Reads headlines |
+| `TRADELOFT_MODEL` | `qwen3.5:9b` | Answers a question when no agent does |
+| `TRADELOFT_FAST_MODEL` | `qwen3.5:9b` | Reads headlines. Smaller models are quicker, but often take bad news for good |
 
 ## Security
 

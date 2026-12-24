@@ -51,3 +51,58 @@ def test_adverts_and_pages_are_not_news():
 def test_a_question_is_neither_good_nor_bad(loft):
     n = loft.news.add({"title": "Missed the run in Tejora? What early buyers saw as shares fall", "url": "https://example.com/q", "at": time.time()}, "Tradewind")
     assert loft.db.val("SELECT lean FROM news WHERE n=?", (n,)) == 0
+
+
+def test_a_bank_with_a_common_name_is_not_every_bank(loft, monkeypatch):
+    real = {"NSE:CENTRALBK": "Central Bank of India", "NSE:BANKINDIA": "Bank of India", "NSE:LICI": "Life Insurance Corporation Of India", "NSE:MOTILALOFS": "Motilal Oswal Financial Services"}
+    q = loft.db.q
+    monkeypatch.setattr(loft.db, "q", lambda sql, *a: q(sql, *a) + ([{"id": i, "name": n, "norm": n.lower(), "symbol": i[4:], "groups": '["x"]', "market": "IN"} for i, n in real.items()] if sql.startswith("SELECT id,name,norm,symbol") else []))
+    monkeypatch.setattr(loft.news, "_names", None)
+    about = lambda t, s="": {i for i, _ in loft.news.about(t, s) if i.startswith("NSE:")}  # noqa: E731
+    try:
+        assert not about("European Central Bank holds rates", "The central bank said prices are rising") and not about("RBI tightens rules", "The Reserve Bank of India (Governance) Directions")
+        assert not about("Life insurance premiums rise") and not about("Stocks to buy: SBI Securities picks two")
+        assert about("Central Bank of India cuts deposit rates") == {"NSE:CENTRALBK"} and about("Bank of India launches a deposit") == {"NSE:BANKINDIA"}
+        assert about("LIC profit rises 9%") == {"NSE:LICI"} and about("SBI to raise ₹10,000 crore") == {"NSE:SBIN"}
+        assert about("Motilal Oswal sees 20% upside in Savari Two Wheelers") == about("Savari Two Wheelers: what Motilal Oswal thinks") == {"NSE:SAVARI"} and "NSE:MOTILALOFS" not in about("Paint stocks: Motilal Oswal picks two")
+        assert about("Motilal Oswal profit jumps 30%") == {"NSE:MOTILALOFS"}
+    finally:
+        loft.news._names = None
+
+
+class Ollama:
+    def __init__(self, *answers):
+        self.answers, self.asked = list(answers), []
+
+    def post(self, url, json):
+        self.asked.append(json)
+        said = self.answers.pop(0)
+        return type("R", (), {"raise_for_status": lambda s: None, "json": lambda s: {"response": said}})()
+
+
+def reader(*answers):
+    from tradeloft_server.ai import AI
+    from tradeloft_server.config import Settings
+    o = Ollama(*answers)
+    return AI(Settings(), o), o
+
+
+def test_the_local_model_answers_in_words_and_code_makes_the_mark():
+    ai, o = reader('{"event":"price","why":"Gold fell 35% this year","way":"down","big":true}', '{"event":"rates","why":"The rupee fell","way":"up"}', '{"event":"order","why":"It won an order of 900 crore","way":"good"}', '{"way":["x"]}', "no idea")
+    assert ai.read_story("Gold falls 35% this year", "", ["Gold"], price=True) | {"by": ""} == {"event": "price", "lean": -2, "why": "Gold fell 35% this year", "by": ""}
+    assert ai.read_story("Rupee slips", "", ["US dollar in rupees"], price=True)["lean"] == 1
+    got = ai.read_story("Tejora wins an order", "", ["Tejora"])
+    assert got["lean"] == 1 and got["why"] == ""      # 900 isn't in the text
+    assert ai.read_story("Tejora", "", ["Tejora"])["lean"] == 0 and ai.read_story("Tejora", "", [])["lean"] == 0
+    gold, rupee, firm = (x["prompt"] for x in o.asked[:3])
+    assert "price of Gold" in gold and "one US dollar costs in rupees" in rupee and "owners of Tejora" in firm
+    assert all(x["think"] is False for x in o.asked)   # a thinking model would spend its words before the answer
+
+
+def test_the_company_in_the_headline_comes_first(loft, monkeypatch):
+    ai, o = reader('{"event":"order","why":"A radar order from the coast guard","way":"good"}')
+    monkeypatch.setattr(loft.news, "ai", ai)
+    n = loft.news.add({"title": "Tejora Defence Systems wins a radar order", "summary": "Rivals such as Savari Two Wheelers were not in the race", "url": "https://example.com/first", "at": time.time()}, "Tradewind")
+    r = loft.db.one("SELECT * FROM news WHERE n=?", (n,))
+    assert loft.news.read_one(r) and "owners of Tejora Defence Systems" in o.asked[0]["prompt"]
+    assert loft.db.val("SELECT lean FROM news WHERE n=?", (n,)) == 1 and loft.db.val("SELECT read_by FROM news WHERE n=?", (n,)) == ai.fast

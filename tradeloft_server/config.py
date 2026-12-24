@@ -20,8 +20,8 @@ class Settings:
     session_days: int = 30
     ai: bool = True                                 # tag news and write short notes with the local Ollama
     ollama: str = "http://127.0.0.1:11434"
-    model: str = "qwen2.5:7b"
-    fast_model: str = "qwen2.5:3b"                  # news tagging, one headline at a time
+    model: str = "qwen3.5:9b"
+    fast_model: str = "qwen3.5:9b"                  # news tagging, one headline at a time
     universe: str = "nifty500"                      # which stocks Picks and the screener look at
     history: str = "10y"                            # how far back daily bars go for followed stocks
     lease_minutes: float = 20.0                     # a task a runner went quiet on goes back to the queue
@@ -38,7 +38,7 @@ class Settings:
             registration=e("TRADELOFT_REGISTRATION", "closed").strip().lower(),
             session_days=int(e("TRADELOFT_SESSION_DAYS", "30")), ai=_on("TRADELOFT_AI", "on"),
             ollama=e("TRADELOFT_OLLAMA", "http://127.0.0.1:11434").rstrip("/"),
-            model=e("TRADELOFT_MODEL", "qwen2.5:7b"), fast_model=e("TRADELOFT_FAST_MODEL", "qwen2.5:3b"),
+            model=e("TRADELOFT_MODEL", "qwen3.5:9b"), fast_model=e("TRADELOFT_FAST_MODEL", "qwen3.5:9b"),
             universe=e("TRADELOFT_UNIVERSE", "nifty500").strip().lower(), history=e("TRADELOFT_HISTORY", "10y"),
             lease_minutes=float(e("TRADELOFT_LEASE_MINUTES", "20")), demo=_on("TRADELOFT_DEMO", "off"),
             offline=_on("TRADELOFT_OFFLINE", "off"),
