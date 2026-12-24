@@ -1,0 +1,872 @@
+{
+ "tested": 1161,
+ "held": 82,
+ "weeks": 261,
+ "span": "Dec 2021 to Dec 2026",
+ "links": [
+  {
+   "driver": "DRV:ALUMINIUM",
+   "target": "basket:aluminium-makers",
+   "name": "Aluminium makers",
+   "members": [
+    "NSE:HINDALCO",
+    "NSE:NATIONALUM"
+   ],
+   "beta": 0.609,
+   "t": 10.7,
+   "lag": 1,
+   "why": "It is what they sell.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:ALUMINIUM",
+   "target": "IDX:NIFTYMETAL",
+   "name": "Metals",
+   "members": [],
+   "beta": 0.289,
+   "t": 7.1,
+   "lag": 1,
+   "why": "Metal prices move together with the makers.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:SILVER",
+   "target": "basket:zinc-and-silver",
+   "name": "Zinc and silver miners",
+   "members": [
+    "NSE:HINDZINC"
+   ],
+   "beta": 0.339,
+   "t": 6.3,
+   "lag": 0,
+   "why": "Silver is a large part of its profit.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:ALUMINIUM",
+   "target": "basket:copper",
+   "name": "Copper miners",
+   "members": [
+    "NSE:HINDCOPPER"
+   ],
+   "beta": 0.417,
+   "t": 6.3,
+   "lag": 1,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "DRV:BRENT",
+   "target": "basket:oil-producers",
+   "name": "Oil producers",
+   "members": [
+    "NSE:ONGC",
+    "NSE:OIL"
+   ],
+   "beta": 0.279,
+   "t": 5.8,
+   "lag": 1,
+   "why": "They sell crude, so a higher price is revenue.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:SHANGHAI",
+   "target": "basket:aluminium-makers",
+   "name": "Aluminium makers",
+   "members": [
+    "NSE:HINDALCO",
+    "NSE:NATIONALUM"
+   ],
+   "beta": 0.553,
+   "t": 5.8,
+   "lag": 0,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "DRV:BRENT",
+   "target": "basket:paint-makers",
+   "name": "Paint makers",
+   "members": [
+    "NSE:ASIANPAINT",
+    "NSE:BERGEPAINT",
+    "NSE:KANSAINER"
+   ],
+   "beta": -0.145,
+   "t": -5.7,
+   "lag": 1,
+   "why": "Solvents and resins come from crude.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:HANGSENG",
+   "target": "basket:aluminium-makers",
+   "name": "Aluminium makers",
+   "members": [
+    "NSE:HINDALCO",
+    "NSE:NATIONALUM"
+   ],
+   "beta": 0.403,
+   "t": 5.7,
+   "lag": 0,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "DRV:COPPER",
+   "target": "basket:copper",
+   "name": "Copper miners",
+   "members": [
+    "NSE:HINDCOPPER"
+   ],
+   "beta": 0.471,
+   "t": 5.6,
+   "lag": 1,
+   "why": "It is what it sells.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:SILVER",
+   "target": "basket:aluminium-makers",
+   "name": "Aluminium makers",
+   "members": [
+    "NSE:HINDALCO",
+    "NSE:NATIONALUM"
+   ],
+   "beta": 0.252,
+   "t": 5.4,
+   "lag": 0,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "DRV:COPPER",
+   "target": "basket:aluminium-makers",
+   "name": "Aluminium makers",
+   "members": [
+    "NSE:HINDALCO",
+    "NSE:NATIONALUM"
+   ],
+   "beta": 0.374,
+   "t": 5.3,
+   "lag": 2,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "DRV:ALUMINIUM",
+   "target": "basket:steel-makers",
+   "name": "Steel makers",
+   "members": [
+    "NSE:TATASTEEL",
+    "NSE:JSWSTEEL",
+    "NSE:JINDALSTEL",
+    "NSE:SAIL"
+   ],
+   "beta": 0.26,
+   "t": 5.2,
+   "lag": 1,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "DRV:BRENT",
+   "target": "basket:airlines",
+   "name": "Airlines",
+   "members": [
+    "NSE:INDIGO"
+   ],
+   "beta": -0.189,
+   "t": -5.1,
+   "lag": 1,
+   "why": "Jet fuel is the biggest cost.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:ALUMINIUM",
+   "target": "basket:iron-ore",
+   "name": "Iron ore miners",
+   "members": [
+    "NSE:NMDC"
+   ],
+   "beta": 0.277,
+   "t": 5.1,
+   "lag": 1,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "IDX:HANGSENG",
+   "target": "IDX:NIFTYMETAL",
+   "name": "Metals",
+   "members": [],
+   "beta": 0.25,
+   "t": 5.1,
+   "lag": 0,
+   "why": "China demand, priced in Hong Kong.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:HANGSENG",
+   "target": "basket:steel-makers",
+   "name": "Steel makers",
+   "members": [
+    "NSE:TATASTEEL",
+    "NSE:JSWSTEEL",
+    "NSE:JINDALSTEL",
+    "NSE:SAIL"
+   ],
+   "beta": 0.271,
+   "t": 5.0,
+   "lag": 0,
+   "why": "China demand, priced in Hong Kong.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:BRENT",
+   "target": "basket:coal",
+   "name": "Coal miners",
+   "members": [
+    "NSE:COALINDIA"
+   ],
+   "beta": 0.19,
+   "t": 4.7,
+   "lag": 1,
+   "why": "Coal follows other energy prices.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:GOLD",
+   "target": "basket:zinc-and-silver",
+   "name": "Zinc and silver miners",
+   "members": [
+    "NSE:HINDZINC"
+   ],
+   "beta": 0.538,
+   "t": 4.5,
+   "lag": 1,
+   "why": "Gold and silver move together, and it sells silver.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:COPPER",
+   "target": "IDX:NIFTYMETAL",
+   "name": "Metals",
+   "members": [],
+   "beta": 0.215,
+   "t": 4.5,
+   "lag": 1,
+   "why": "Copper leads the metals.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:COPPER",
+   "target": "basket:steel-makers",
+   "name": "Steel makers",
+   "members": [
+    "NSE:TATASTEEL",
+    "NSE:JSWSTEEL",
+    "NSE:JINDALSTEL",
+    "NSE:SAIL"
+   ],
+   "beta": 0.207,
+   "t": 4.5,
+   "lag": 1,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "DRV:SILVER",
+   "target": "IDX:NIFTYMETAL",
+   "name": "Metals",
+   "members": [],
+   "beta": 0.141,
+   "t": 4.4,
+   "lag": 0,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "IDX:SHANGHAI",
+   "target": "basket:steel-makers",
+   "name": "Steel makers",
+   "members": [
+    "NSE:TATASTEEL",
+    "NSE:JSWSTEEL",
+    "NSE:JINDALSTEL",
+    "NSE:SAIL"
+   ],
+   "beta": 0.306,
+   "t": 4.4,
+   "lag": 0,
+   "why": "China sets the world steel price.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:HANGSENG",
+   "target": "basket:copper",
+   "name": "Copper miners",
+   "members": [
+    "NSE:HINDCOPPER"
+   ],
+   "beta": 0.453,
+   "t": 4.4,
+   "lag": 0,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "DRV:IRONORE",
+   "target": "basket:aluminium-makers",
+   "name": "Aluminium makers",
+   "members": [
+    "NSE:HINDALCO",
+    "NSE:NATIONALUM"
+   ],
+   "beta": 0.28,
+   "t": 4.2,
+   "lag": 0,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "IDX:SHANGHAI",
+   "target": "IDX:NIFTYMETAL",
+   "name": "Metals",
+   "members": [],
+   "beta": 0.296,
+   "t": 4.2,
+   "lag": 0,
+   "why": "China buys about half of the world's metal.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:EEM",
+   "target": "basket:aluminium-makers",
+   "name": "Aluminium makers",
+   "members": [
+    "NSE:HINDALCO",
+    "NSE:NATIONALUM"
+   ],
+   "beta": 0.432,
+   "t": 4.2,
+   "lag": 0,
+   "why": "",
+   "direct": false
+  },
+  {
+   "driver": "DRV:BRENT",
+   "target": "basket:fuel-retailers",
+   "name": "Fuel retailers",
+   "members": [
+    "NSE:IOC",
+    "NSE:BPCL",
+    "NSE:HINDPETRO"
+   ],
+   "beta": -0.171,
+   "t": -4.1,
+   "lag": 1,
+   "why": "They buy crude and pump prices move late.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:BRENT",
+   "target": "basket:tyre-makers",
+   "name": "Tyre makers",
+   "members": [
+    "NSE:MRF",
+    "NSE:APOLLOTYRE",
+    "NSE:CEATLTD",
+    "NSE:JKTYRE"
+   ],
+   "beta": -0.134,
+   "t": -4.1,
+   "lag": 1,
+   "why": "Synthetic rubber and carbon black come from crude.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:SP500",
+   "target": "IDX:NIFTYIT",
+   "name": "IT services",
+   "members": [],
+   "beta": 0.289,
+   "t": 3.9,
+   "lag": 1,
+   "why": "Their clients are large US companies.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:IRONORE",
+   "target": "basket:iron-ore",
+   "name": "Iron ore miners",
+   "members": [
+    "NSE:NMDC"
+   ],
+   "beta": 0.302,
+   "t": 3.8,
+   "lag": 0,
+   "why": "It is what it sells.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:NASDAQ",
+   "target": "IDX:NIFTYIT",
+   "name": "IT services",
+   "members": [],
+   "beta": 0.23,
+   "t": 3.8,
+   "lag": 1,
+   "why": "US technology budgets pay their bills.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:BRENT",
+   "target": "IDX:NIFTYCONSUM",
+   "name": "Consumption",
+   "members": [],
+   "beta": -0.048,
+   "t": -3.7,
+   "lag": 1,
+   "why": "Dearer fuel leaves households less to spend.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:PALMOIL",
+   "target": "basket:palm-oil-users",
+   "name": "Palm oil users",
+   "members": [
+    "NSE:HINDUNILVR",
+    "NSE:GODREJCP",
+    "NSE:BRITANNIA",
+    "NSE:NESTLEIND"
+   ],
+   "beta": -0.128,
+   "t": -3.7,
+   "lag": 0,
+   "why": "Soap and biscuits are made with palm oil.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:BRENT",
+   "target": "IDX:NIFTYFIN",
+   "name": "Financials",
+   "members": [],
+   "beta": -0.04,
+   "t": -3.4,
+   "lag": 1,
+   "why": "Dearer oil means inflation and higher rates.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:SUGAR",
+   "target": "basket:sugar-mills",
+   "name": "Sugar mills",
+   "members": [
+    "NSE:BALRAMCHIN",
+    "NSE:TRIVENI",
+    "NSE:DALMIASUG",
+    "NSE:RENUKA"
+   ],
+   "beta": 0.26,
+   "t": 3.4,
+   "lag": 2,
+   "why": "World prices lift what mills can charge.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:SOX",
+   "target": "basket:auto-parts-exporters",
+   "name": "Auto parts exporters",
+   "members": [
+    "NSE:BHARATFORG",
+    "NSE:MOTHERSON"
+   ],
+   "beta": 0.13,
+   "t": 3.3,
+   "lag": 0,
+   "why": "Global car and truck demand.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:EEM",
+   "target": "basket:auto-parts-exporters",
+   "name": "Auto parts exporters",
+   "members": [
+    "NSE:BHARATFORG",
+    "NSE:MOTHERSON"
+   ],
+   "beta": 0.23,
+   "t": 3.3,
+   "lag": 0,
+   "why": "Global car and truck demand.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:USDCNY",
+   "target": "basket:steel-makers",
+   "name": "Steel makers",
+   "members": [
+    "NSE:TATASTEEL",
+    "NSE:JSWSTEEL",
+    "NSE:JINDALSTEL",
+    "NSE:SAIL"
+   ],
+   "beta": -0.964,
+   "t": -3.3,
+   "lag": 0,
+   "why": "A weaker yuan makes Chinese steel cheaper.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:BRENT",
+   "target": "basket:palm-oil-users",
+   "name": "Palm oil users",
+   "members": [
+    "NSE:HINDUNILVR",
+    "NSE:GODREJCP",
+    "NSE:BRITANNIA",
+    "NSE:NESTLEIND"
+   ],
+   "beta": -0.081,
+   "t": -3.2,
+   "lag": 1,
+   "why": "Packaging, freight and palm oil get dearer.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:FREIGHT",
+   "target": "basket:gas-transport",
+   "name": "Gas transport",
+   "members": [
+    "NSE:PETRONET",
+    "NSE:GAIL"
+   ],
+   "beta": 0.089,
+   "t": 3.2,
+   "lag": 0,
+   "why": "Freight and energy trade rise together.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:SOYOIL",
+   "target": "IDX:NIFTYCONSUM",
+   "name": "Consumption",
+   "members": [],
+   "beta": -0.048,
+   "t": -3.1,
+   "lag": 1,
+   "why": "Cooking oil is a large import and a household cost.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:SOX",
+   "target": "basket:electronics-makers",
+   "name": "Electronics makers",
+   "members": [
+    "NSE:DIXON",
+    "NSE:KAYNES"
+   ],
+   "beta": 0.171,
+   "t": 3.0,
+   "lag": 0,
+   "why": "Same demand for devices and chips.",
+   "direct": true
+  },
+  {
+   "driver": "IDX:NIKKEI",
+   "target": "basket:auto-parts-exporters",
+   "name": "Auto parts exporters",
+   "members": [
+    "NSE:BHARATFORG",
+    "NSE:MOTHERSON"
+   ],
+   "beta": 0.265,
+   "t": 3.0,
+   "lag": 0,
+   "why": "Global car and truck demand.",
+   "direct": true
+  },
+  {
+   "driver": "DRV:USDCNY",
+   "target": "IDX:NIFTYMETAL",
+   "name": "Metals",
+   "members": [],
+   "beta": -0.841,
+   "t": -2.9,
+   "lag": 1,
+   "why": "A weaker yuan makes Chinese metal cheaper.",
+   "direct": true
+  }
+ ],
+ "myths": [
+  {
+   "driver": "DRV:USDINR",
+   "name": "IT services",
+   "claim": "A weaker rupee lifts IT companies",
+   "beta": -0.556,
+   "t": -1.7
+  },
+  {
+   "driver": "DRV:USDINR",
+   "name": "Pharma",
+   "claim": "A weaker rupee lifts drug exporters",
+   "beta": 0.321,
+   "t": 1.4
+  },
+  {
+   "driver": "DRV:US10Y",
+   "name": "Banks",
+   "claim": "Rising US yields hurt Indian banks",
+   "beta": -0.2,
+   "t": -0.4
+  },
+  {
+   "driver": "DRV:GOLD",
+   "name": "Gold lenders",
+   "claim": "Rising gold lifts gold lenders",
+   "beta": 0.332,
+   "t": 2.7
+  },
+  {
+   "driver": "DRV:GOLD",
+   "name": "Jewellers",
+   "claim": "Rising gold hurts jewellers",
+   "beta": 0.021,
+   "t": 0.2
+  },
+  {
+   "driver": "DRV:BRENT",
+   "name": "City gas",
+   "claim": "Dearer oil hurts city gas",
+   "beta": -0.075,
+   "t": -1.8
+  },
+  {
+   "driver": "DRV:FREIGHT",
+   "name": "Shipping",
+   "claim": "Higher freight rates lift Indian shippers",
+   "beta": 0.034,
+   "t": 1.0
+  },
+  {
+   "driver": "DRV:COTTON",
+   "name": "Textiles",
+   "claim": "Dearer cotton hurts textile makers",
+   "beta": -0.025,
+   "t": -0.5
+  }
+ ],
+ "baskets": {
+  "basket:fuel-retailers": {
+   "name": "Fuel retailers",
+   "members": [
+    "NSE:IOC",
+    "NSE:BPCL",
+    "NSE:HINDPETRO"
+   ]
+  },
+  "basket:oil-producers": {
+   "name": "Oil producers",
+   "members": [
+    "NSE:ONGC",
+    "NSE:OIL"
+   ]
+  },
+  "basket:airlines": {
+   "name": "Airlines",
+   "members": [
+    "NSE:INDIGO"
+   ]
+  },
+  "basket:paint-makers": {
+   "name": "Paint makers",
+   "members": [
+    "NSE:ASIANPAINT",
+    "NSE:BERGEPAINT",
+    "NSE:KANSAINER"
+   ]
+  },
+  "basket:tyre-makers": {
+   "name": "Tyre makers",
+   "members": [
+    "NSE:MRF",
+    "NSE:APOLLOTYRE",
+    "NSE:CEATLTD",
+    "NSE:JKTYRE"
+   ]
+  },
+  "basket:sugar-mills": {
+   "name": "Sugar mills",
+   "members": [
+    "NSE:BALRAMCHIN",
+    "NSE:TRIVENI",
+    "NSE:DALMIASUG",
+    "NSE:RENUKA"
+   ]
+  },
+  "basket:gold-lenders": {
+   "name": "Gold lenders",
+   "members": [
+    "NSE:MUTHOOTFIN",
+    "NSE:MANAPPURAM"
+   ]
+  },
+  "basket:jewellers": {
+   "name": "Jewellers",
+   "members": [
+    "NSE:TITAN",
+    "NSE:KALYANKJIL"
+   ]
+  },
+  "basket:city-gas": {
+   "name": "City gas",
+   "members": [
+    "NSE:IGL",
+    "NSE:MGL",
+    "NSE:GUJGASLTD"
+   ]
+  },
+  "basket:shipping": {
+   "name": "Shipping",
+   "members": [
+    "NSE:GESHIP",
+    "NSE:SCI"
+   ]
+  },
+  "basket:steel-makers": {
+   "name": "Steel makers",
+   "members": [
+    "NSE:TATASTEEL",
+    "NSE:JSWSTEEL",
+    "NSE:JINDALSTEL",
+    "NSE:SAIL"
+   ]
+  },
+  "basket:aluminium-makers": {
+   "name": "Aluminium makers",
+   "members": [
+    "NSE:HINDALCO",
+    "NSE:NATIONALUM"
+   ]
+  },
+  "basket:zinc-and-silver": {
+   "name": "Zinc and silver miners",
+   "members": [
+    "NSE:HINDZINC"
+   ]
+  },
+  "basket:copper": {
+   "name": "Copper miners",
+   "members": [
+    "NSE:HINDCOPPER"
+   ]
+  },
+  "basket:coal": {
+   "name": "Coal miners",
+   "members": [
+    "NSE:COALINDIA"
+   ]
+  },
+  "basket:iron-ore": {
+   "name": "Iron ore miners",
+   "members": [
+    "NSE:NMDC"
+   ]
+  },
+  "basket:textiles": {
+   "name": "Textile makers",
+   "members": [
+    "NSE:VTL",
+    "NSE:KPRMILL",
+    "NSE:TRIDENT",
+    "NSE:WELSPUNLIV",
+    "NSE:GOKEX"
+   ]
+  },
+  "basket:palm-oil-users": {
+   "name": "Palm oil users",
+   "members": [
+    "NSE:HINDUNILVR",
+    "NSE:GODREJCP",
+    "NSE:BRITANNIA",
+    "NSE:NESTLEIND"
+   ]
+  },
+  "basket:edible-oil-sellers": {
+   "name": "Edible oil sellers",
+   "members": [
+    "NSE:AWL",
+    "NSE:PATANJALI"
+   ]
+  },
+  "basket:cement": {
+   "name": "Cement makers",
+   "members": [
+    "NSE:ULTRACEMCO",
+    "NSE:SHREECEM",
+    "NSE:DALBHARAT",
+    "NSE:RAMCOCEM"
+   ]
+  },
+  "basket:fertiliser": {
+   "name": "Fertiliser makers",
+   "members": [
+    "NSE:COROMANDEL",
+    "NSE:CHAMBLFERT"
+   ]
+  },
+  "basket:chemicals": {
+   "name": "Chemicals",
+   "members": [
+    "NSE:SRF",
+    "NSE:UPL",
+    "NSE:DEEPAKNTR",
+    "NSE:PIDILITIND",
+    "NSE:AARTIIND"
+   ]
+  },
+  "basket:auto-parts-exporters": {
+   "name": "Auto parts exporters",
+   "members": [
+    "NSE:BHARATFORG",
+    "NSE:MOTHERSON"
+   ]
+  },
+  "basket:defence": {
+   "name": "Defence",
+   "members": [
+    "NSE:HAL",
+    "NSE:BEL"
+   ]
+  },
+  "basket:electronics-makers": {
+   "name": "Electronics makers",
+   "members": [
+    "NSE:DIXON",
+    "NSE:KAYNES"
+   ]
+  },
+  "basket:power": {
+   "name": "Power",
+   "members": [
+    "NSE:NTPC",
+    "NSE:TATAPOWER",
+    "NSE:POWERGRID"
+   ]
+  },
+  "basket:gas-transport": {
+   "name": "Gas transport",
+   "members": [
+    "NSE:PETRONET",
+    "NSE:GAIL"
+   ]
+  },
+  "basket:reliance": {
+   "name": "Reliance",
+   "members": [
+    "NSE:RELIANCE"
+   ]
+  }
+ }
+}

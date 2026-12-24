@@ -1,0 +1,1658 @@
+{
+"india": [
+[
+"AARTIIND",
+"Aarti Industries Ltd.",
+"Chemicals",
+"INE769A01020",
+false
+],
+[
+"ABB",
+"ABB India Ltd.",
+"Capital Goods",
+"INE117A01022",
+false
+],
+[
+"ADANIENT",
+"Adani Enterprises Ltd.",
+"Metals & Mining",
+"INE423A01024",
+true
+],
+[
+"ADANIPORTS",
+"Adani Ports and Special Economic Zone Ltd.",
+"Services",
+"INE742F01042",
+true
+],
+[
+"APOLLOHOSP",
+"Apollo Hospitals Enterprise Ltd.",
+"Healthcare",
+"INE437A01024",
+true
+],
+[
+"APOLLOTYRE",
+"Apollo Tyres Ltd.",
+"Automobile and Auto Components",
+"INE438A01022",
+false
+],
+[
+"ASIANPAINT",
+"Asian Paints Ltd.",
+"Consumer Durables",
+"INE021A01026",
+true
+],
+[
+"AUROPHARMA",
+"Aurobindo Pharma Ltd.",
+"Healthcare",
+"INE406A01037",
+false
+],
+[
+"AWL",
+"AWL Agri Business Ltd.",
+"Fast Moving Consumer Goods",
+"INE699H01024",
+false
+],
+[
+"AXISBANK",
+"Axis Bank Ltd.",
+"Financial Services",
+"INE238A01034",
+true
+],
+[
+"BAJAJ-AUTO",
+"Bajaj Auto Ltd.",
+"Automobile and Auto Components",
+"INE917I01010",
+true
+],
+[
+"BAJAJFINSV",
+"Bajaj Finserv Ltd.",
+"Financial Services",
+"INE918I01026",
+true
+],
+[
+"BAJFINANCE",
+"Bajaj Finance Ltd.",
+"Financial Services",
+"INE296A01032",
+true
+],
+[
+"BALRAMCHIN",
+"Balrampur Chini Mills Ltd.",
+"Fast Moving Consumer Goods",
+"INE119A01028",
+false
+],
+[
+"BANKBARODA",
+"Bank of Baroda",
+"Financial Services",
+"INE028A01039",
+false
+],
+[
+"BEL",
+"Bharat Electronics Ltd.",
+"Capital Goods",
+"INE263A01024",
+true
+],
+[
+"BERGEPAINT",
+"Berger Paints India Ltd.",
+"Consumer Durables",
+"INE463A01038",
+false
+],
+[
+"BHARATFORG",
+"Bharat Forge Ltd.",
+"Automobile and Auto Components",
+"INE465A01025",
+false
+],
+[
+"BHARTIARTL",
+"Bharti Airtel Ltd.",
+"Telecommunication",
+"INE397D01024",
+true
+],
+[
+"BHEL",
+"Bharat Heavy Electricals Ltd.",
+"Capital Goods",
+"INE257A01026",
+false
+],
+[
+"BIOCON",
+"Biocon Ltd.",
+"Healthcare",
+"INE376G01013",
+false
+],
+[
+"BPCL",
+"Bharat Petroleum Corporation Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE029A01011",
+false
+],
+[
+"BRITANNIA",
+"Britannia Industries Ltd.",
+"Fast Moving Consumer Goods",
+"INE216A01030",
+false
+],
+[
+"BSE",
+"BSE Ltd.",
+"Financial Services",
+"INE118H01025",
+true
+],
+[
+"CANBK",
+"Canara Bank",
+"Financial Services",
+"INE476A01022",
+false
+],
+[
+"CDSL",
+"Central Depository Services (India) Ltd.",
+"Financial Services",
+"INE736A01011",
+false
+],
+[
+"CEATLTD",
+"Ceat Ltd.",
+"Automobile and Auto Components",
+"INE482A01020",
+false
+],
+[
+"CGPOWER",
+"CG Power and Industrial Solutions Ltd.",
+"Capital Goods",
+"INE067A01029",
+false
+],
+[
+"CHAMBLFERT",
+"Chambal Fertilizers & Chemicals Ltd.",
+"Chemicals",
+"INE085A01013",
+false
+],
+[
+"CHOLAFIN",
+"Cholamandalam Investment and Finance Company Ltd.",
+"Financial Services",
+"INE121A01024",
+false
+],
+[
+"CIPLA",
+"Cipla Ltd.",
+"Healthcare",
+"INE059A01026",
+true
+],
+[
+"COALINDIA",
+"Coal India Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE522F01014",
+true
+],
+[
+"COFORGE",
+"Coforge Ltd.",
+"Information Technology",
+"INE591G01025",
+false
+],
+[
+"COROMANDEL",
+"Coromandel International Ltd.",
+"Chemicals",
+"INE169A01031",
+false
+],
+[
+"CUMMINSIND",
+"Cummins India Ltd.",
+"Capital Goods",
+"INE298A01020",
+false
+],
+[
+"DALBHARAT",
+"Dalmia Bharat Ltd.",
+"Construction Materials",
+"INE00R701025",
+false
+],
+[
+"DEEPAKNTR",
+"Deepak Nitrite Ltd.",
+"Chemicals",
+"INE288B01029",
+false
+],
+[
+"DIVISLAB",
+"Divi's Laboratories Ltd.",
+"Healthcare",
+"INE361B01024",
+false
+],
+[
+"DIXON",
+"Dixon Technologies (India) Ltd.",
+"Consumer Durables",
+"INE935N01020",
+false
+],
+[
+"DLF",
+"DLF Ltd.",
+"Realty",
+"INE271C01023",
+false
+],
+[
+"DMART",
+"Avenue Supermarts Ltd.",
+"Consumer Services",
+"INE192R01011",
+false
+],
+[
+"DRREDDY",
+"Dr. Reddy's Laboratories Ltd.",
+"Healthcare",
+"INE089A01031",
+true
+],
+[
+"EICHERMOT",
+"Eicher Motors Ltd.",
+"Automobile and Auto Components",
+"INE066A01021",
+true
+],
+[
+"ETERNAL",
+"Eternal Ltd.",
+"Consumer Services",
+"INE758T01015",
+true
+],
+[
+"GAIL",
+"GAIL (India) Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE129A01019",
+false
+],
+[
+"GESHIP",
+"Great Eastern Shipping Co. Ltd.",
+"Services",
+"INE017A01032",
+false
+],
+[
+"GODREJCP",
+"Godrej Consumer Products Ltd.",
+"Fast Moving Consumer Goods",
+"INE102D01028",
+false
+],
+[
+"GODREJPROP",
+"Godrej Properties Ltd.",
+"Realty",
+"INE484J01027",
+false
+],
+[
+"GOKEX",
+"Gokaldas Exports Ltd.",
+"Textiles",
+"INE887G01027",
+false
+],
+[
+"GRASIM",
+"Grasim Industries Ltd.",
+"Construction Materials",
+"INE047A01021",
+true
+],
+[
+"HAL",
+"Hindustan Aeronautics Ltd.",
+"Capital Goods",
+"INE066F01020",
+false
+],
+[
+"HAVELLS",
+"Havells India Ltd.",
+"Consumer Durables",
+"INE176B01034",
+false
+],
+[
+"HCLTECH",
+"HCL Technologies Ltd.",
+"Information Technology",
+"INE860A01027",
+true
+],
+[
+"HDFCBANK",
+"HDFC Bank Ltd.",
+"Financial Services",
+"INE040A01034",
+true
+],
+[
+"HDFCLIFE",
+"HDFC Life Insurance Company Ltd.",
+"Financial Services",
+"INE795G01014",
+true
+],
+[
+"HINDALCO",
+"Hindalco Industries Ltd.",
+"Metals & Mining",
+"INE038A01020",
+true
+],
+[
+"HINDCOPPER",
+"Hindustan Copper Ltd.",
+"Metals & Mining",
+"INE531E01026",
+false
+],
+[
+"HINDPETRO",
+"Hindustan Petroleum Corporation Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE094A01015",
+false
+],
+[
+"HINDUNILVR",
+"Hindustan Unilever Ltd.",
+"Fast Moving Consumer Goods",
+"INE030A01027",
+true
+],
+[
+"HINDZINC",
+"Hindustan Zinc Ltd.",
+"Metals & Mining",
+"INE267A01025",
+false
+],
+[
+"ICICIBANK",
+"ICICI Bank Ltd.",
+"Financial Services",
+"INE090A01021",
+true
+],
+[
+"IGL",
+"Indraprastha Gas Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE203G01027",
+false
+],
+[
+"INDIGO",
+"InterGlobe Aviation Ltd.",
+"Services",
+"INE646L01027",
+true
+],
+[
+"INFY",
+"Infosys Ltd.",
+"Information Technology",
+"INE009A01021",
+true
+],
+[
+"IOC",
+"Indian Oil Corporation Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE242A01010",
+false
+],
+[
+"IRCTC",
+"Indian Railway Catering And Tourism Corporation Ltd.",
+"Consumer Services",
+"INE335Y01020",
+false
+],
+[
+"IRFC",
+"Indian Railway Finance Corporation Ltd.",
+"Financial Services",
+"INE053F01010",
+false
+],
+[
+"ITC",
+"ITC Ltd.",
+"Fast Moving Consumer Goods",
+"INE154A01025",
+true
+],
+[
+"JINDALSTEL",
+"Jindal Steel Ltd.",
+"Metals & Mining",
+"INE749A01030",
+false
+],
+[
+"JIOFIN",
+"Jio Financial Services Ltd.",
+"Financial Services",
+"INE758E01017",
+true
+],
+[
+"JKTYRE",
+"JK Tyre & Industries Ltd.",
+"Automobile and Auto Components",
+"INE573A01042",
+false
+],
+[
+"JSWSTEEL",
+"JSW Steel Ltd.",
+"Metals & Mining",
+"INE019A01038",
+true
+],
+[
+"KALYANKJIL",
+"Kalyan Jewellers India Ltd.",
+"Consumer Durables",
+"INE303R01014",
+false
+],
+[
+"KANSAINER",
+"Kansai Nerolac Paints Ltd.",
+"Consumer Durables",
+"INE531A01024",
+false
+],
+[
+"KAYNES",
+"Kaynes Technology India Ltd.",
+"Capital Goods",
+"INE918Z01012",
+false
+],
+[
+"KOTAKBANK",
+"Kotak Mahindra Bank Ltd.",
+"Financial Services",
+"INE237A01036",
+true
+],
+[
+"KPRMILL",
+"K.P.R. Mill Ltd.",
+"Textiles",
+"INE930H01031",
+false
+],
+[
+"LODHA",
+"Lodha Developers Ltd.",
+"Realty",
+"INE670K01029",
+false
+],
+[
+"LT",
+"Larsen & Toubro Ltd.",
+"Construction",
+"INE018A01030",
+true
+],
+[
+"LUPIN",
+"Lupin Ltd.",
+"Healthcare",
+"INE326A01037",
+false
+],
+[
+"M&M",
+"Mahindra & Mahindra Ltd.",
+"Automobile and Auto Components",
+"INE101A01026",
+true
+],
+[
+"MANAPPURAM",
+"Manappuram Finance Ltd.",
+"Financial Services",
+"INE522D01027",
+false
+],
+[
+"MARUTI",
+"Maruti Suzuki India Ltd.",
+"Automobile and Auto Components",
+"INE585B01010",
+true
+],
+[
+"MAXHEALTH",
+"Max Healthcare Institute Ltd.",
+"Healthcare",
+"INE027H01010",
+true
+],
+[
+"MCX",
+"Multi Commodity Exchange of India Ltd.",
+"Financial Services",
+"INE745G01043",
+false
+],
+[
+"MGL",
+"Mahanagar Gas Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE002S01010",
+false
+],
+[
+"MOTHERSON",
+"Samvardhana Motherson International Ltd.",
+"Automobile and Auto Components",
+"INE775A01035",
+false
+],
+[
+"MPHASIS",
+"MphasiS Ltd.",
+"Information Technology",
+"INE356A01018",
+false
+],
+[
+"MRF",
+"MRF Ltd.",
+"Automobile and Auto Components",
+"INE883A01011",
+false
+],
+[
+"MUTHOOTFIN",
+"Muthoot Finance Ltd.",
+"Financial Services",
+"INE414G01012",
+false
+],
+[
+"NATIONALUM",
+"National Aluminium Co. Ltd.",
+"Metals & Mining",
+"INE139A01034",
+false
+],
+[
+"NESTLEIND",
+"Nestle India Ltd.",
+"Fast Moving Consumer Goods",
+"INE239A01024",
+true
+],
+[
+"NMDC",
+"NMDC Ltd.",
+"Metals & Mining",
+"INE584A01023",
+false
+],
+[
+"NTPC",
+"NTPC Ltd.",
+"Power",
+"INE733E01010",
+true
+],
+[
+"OIL",
+"Oil India Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE274J01014",
+false
+],
+[
+"ONGC",
+"Oil & Natural Gas Corporation Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE213A01029",
+true
+],
+[
+"PATANJALI",
+"Patanjali Foods Ltd.",
+"Fast Moving Consumer Goods",
+"INE619A01035",
+false
+],
+[
+"PERSISTENT",
+"Persistent Systems Ltd.",
+"Information Technology",
+"INE262H01021",
+false
+],
+[
+"PETRONET",
+"Petronet LNG Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE347G01014",
+false
+],
+[
+"PFC",
+"Power Finance Corporation Ltd.",
+"Financial Services",
+"INE134E01011",
+false
+],
+[
+"PIDILITIND",
+"Pidilite Industries Ltd.",
+"Chemicals",
+"INE318A01026",
+false
+],
+[
+"PNB",
+"Punjab National Bank",
+"Financial Services",
+"INE160A01022",
+false
+],
+[
+"POLYCAB",
+"Polycab India Ltd.",
+"Capital Goods",
+"INE455K01017",
+false
+],
+[
+"POWERGRID",
+"Power Grid Corporation of India Ltd.",
+"Power",
+"INE752E01010",
+true
+],
+[
+"RAMCOCEM",
+"The Ramco Cements Ltd.",
+"Construction Materials",
+"INE331A01037",
+false
+],
+[
+"RECLTD",
+"REC Ltd.",
+"Financial Services",
+"INE020B01018",
+false
+],
+[
+"RELIANCE",
+"Reliance Industries Ltd.",
+"Oil Gas & Consumable Fuels",
+"INE002A01018",
+true
+],
+[
+"RENUKA",
+"Shree Renuka Sugars Ltd.",
+"Fast Moving Consumer Goods",
+"INE087H01022",
+false
+],
+[
+"SAIL",
+"Steel Authority of India Ltd.",
+"Metals & Mining",
+"INE114A01011",
+false
+],
+[
+"SBILIFE",
+"SBI Life Insurance Company Ltd.",
+"Financial Services",
+"INE123W01016",
+true
+],
+[
+"SBIN",
+"State Bank of India",
+"Financial Services",
+"INE062A01020",
+true
+],
+[
+"SCI",
+"Shipping Corporation of India Ltd.",
+"Services",
+"INE109A01011",
+false
+],
+[
+"SHREECEM",
+"Shree Cement Ltd.",
+"Construction Materials",
+"INE070A01015",
+false
+],
+[
+"SHRIRAMFIN",
+"Shriram Finance Ltd.",
+"Financial Services",
+"INE721A01047",
+true
+],
+[
+"SIEMENS",
+"Siemens Ltd.",
+"Capital Goods",
+"INE003A01024",
+false
+],
+[
+"SRF",
+"SRF Ltd.",
+"Chemicals",
+"INE647A01010",
+false
+],
+[
+"SUNPHARMA",
+"Sun Pharmaceutical Industries Ltd.",
+"Healthcare",
+"INE044A01036",
+true
+],
+[
+"SUZLON",
+"Suzlon Energy Ltd.",
+"Capital Goods",
+"INE040H01021",
+false
+],
+[
+"TATACONSUM",
+"Tata Consumer Products Ltd.",
+"Fast Moving Consumer Goods",
+"INE192A01025",
+true
+],
+[
+"TATAPOWER",
+"Tata Power Co. Ltd.",
+"Power",
+"INE245A01021",
+false
+],
+[
+"TATASTEEL",
+"Tata Steel Ltd.",
+"Metals & Mining",
+"INE081A01020",
+true
+],
+[
+"TCS",
+"Tata Consultancy Services Ltd.",
+"Information Technology",
+"INE467B01029",
+true
+],
+[
+"TECHM",
+"Tech Mahindra Ltd.",
+"Information Technology",
+"INE669C01036",
+true
+],
+[
+"TITAN",
+"Titan Company Ltd.",
+"Consumer Durables",
+"INE280A01028",
+true
+],
+[
+"TMPV",
+"Tata Motors Passenger Vehicles Ltd.",
+"Automobile and Auto Components",
+"INE155A01022",
+true
+],
+[
+"TRENT",
+"Trent Ltd.",
+"Consumer Services",
+"INE849A01020",
+true
+],
+[
+"TRIDENT",
+"Trident Ltd.",
+"Textiles",
+"INE064C01022",
+false
+],
+[
+"TVSMOTOR",
+"TVS Motor Company Ltd.",
+"Automobile and Auto Components",
+"INE494B01023",
+false
+],
+[
+"ULTRACEMCO",
+"UltraTech Cement Ltd.",
+"Construction Materials",
+"INE481G01011",
+true
+],
+[
+"UPL",
+"UPL Ltd.",
+"Chemicals",
+"INE628A01036",
+false
+],
+[
+"VBL",
+"Varun Beverages Ltd.",
+"Fast Moving Consumer Goods",
+"INE200M01039",
+false
+],
+[
+"VEDL",
+"Vedanta Ltd.",
+"Metals & Mining",
+"INE205A01025",
+false
+],
+[
+"VTL",
+"Vardhman Textiles Ltd.",
+"Textiles",
+"INE825A01020",
+false
+],
+[
+"WAAREEENER",
+"Waaree Energies Ltd.",
+"Capital Goods",
+"INE377N01017",
+false
+],
+[
+"WELSPUNLIV",
+"Welspun Living Ltd.",
+"Textiles",
+"INE192B01031",
+false
+],
+[
+"ZYDUSLIFE",
+"Zydus Lifesciences Ltd.",
+"Healthcare",
+"INE010B01027",
+false
+]
+],
+"us": [
+[
+"AAPL",
+"Apple",
+"Technology"
+],
+[
+"MSFT",
+"Microsoft",
+"Technology"
+],
+[
+"NVDA",
+"NVIDIA",
+"Semiconductors"
+],
+[
+"GOOGL",
+"Alphabet",
+"Communication"
+],
+[
+"AMZN",
+"Amazon",
+"Consumer"
+],
+[
+"META",
+"Meta Platforms",
+"Communication"
+],
+[
+"TSLA",
+"Tesla",
+"Autos"
+],
+[
+"AVGO",
+"Broadcom",
+"Semiconductors"
+],
+[
+"AMD",
+"AMD",
+"Semiconductors"
+],
+[
+"INTC",
+"Intel",
+"Semiconductors"
+],
+[
+"MU",
+"Micron",
+"Semiconductors"
+],
+[
+"TSM",
+"TSMC",
+"Semiconductors"
+],
+[
+"ASML",
+"ASML",
+"Semiconductors"
+],
+[
+"QCOM",
+"Qualcomm",
+"Semiconductors"
+],
+[
+"ORCL",
+"Oracle",
+"Technology"
+],
+[
+"CRM",
+"Salesforce",
+"Technology"
+],
+[
+"ADBE",
+"Adobe",
+"Technology"
+],
+[
+"IBM",
+"IBM",
+"IT services"
+],
+[
+"ACN",
+"Accenture",
+"IT services"
+],
+[
+"CTSH",
+"Cognizant",
+"IT services"
+],
+[
+"EPAM",
+"EPAM Systems",
+"IT services"
+],
+[
+"INFY",
+"Infosys (US listing)",
+"IT services"
+],
+[
+"WIT",
+"Wipro (US listing)",
+"IT services"
+],
+[
+"HDB",
+"HDFC Bank (US listing)",
+"Banks"
+],
+[
+"IBN",
+"ICICI Bank (US listing)",
+"Banks"
+],
+[
+"RDY",
+"Dr Reddy's (US listing)",
+"Pharma"
+],
+[
+"MMYT",
+"MakeMyTrip",
+"Consumer"
+],
+[
+"JPM",
+"JPMorgan Chase",
+"Banks"
+],
+[
+"GS",
+"Goldman Sachs",
+"Banks"
+],
+[
+"BRK-B",
+"Berkshire Hathaway",
+"Diversified"
+],
+[
+"XOM",
+"Exxon Mobil",
+"Energy"
+],
+[
+"CVX",
+"Chevron",
+"Energy"
+],
+[
+"SLB",
+"SLB",
+"Energy"
+],
+[
+"FCX",
+"Freeport-McMoRan",
+"Metals"
+],
+[
+"AA",
+"Alcoa",
+"Metals"
+],
+[
+"NUE",
+"Nucor",
+"Metals"
+],
+[
+"CLF",
+"Cleveland-Cliffs",
+"Metals"
+],
+[
+"NEM",
+"Newmont",
+"Metals"
+],
+[
+"CAT",
+"Caterpillar",
+"Industrials"
+],
+[
+"DE",
+"Deere",
+"Industrials"
+],
+[
+"GE",
+"GE Aerospace",
+"Industrials"
+],
+[
+"BA",
+"Boeing",
+"Industrials"
+],
+[
+"LMT",
+"Lockheed Martin",
+"Defence"
+],
+[
+"F",
+"Ford",
+"Autos"
+],
+[
+"GM",
+"General Motors",
+"Autos"
+],
+[
+"TM",
+"Toyota",
+"Autos"
+],
+[
+"WMT",
+"Walmart",
+"Consumer"
+],
+[
+"COST",
+"Costco",
+"Consumer"
+],
+[
+"PG",
+"Procter & Gamble",
+"Consumer"
+],
+[
+"KO",
+"Coca-Cola",
+"Consumer"
+],
+[
+"PEP",
+"PepsiCo",
+"Consumer"
+],
+[
+"MCD",
+"McDonald's",
+"Consumer"
+],
+[
+"NKE",
+"Nike",
+"Consumer"
+],
+[
+"LLY",
+"Eli Lilly",
+"Pharma"
+],
+[
+"JNJ",
+"Johnson & Johnson",
+"Pharma"
+],
+[
+"PFE",
+"Pfizer",
+"Pharma"
+],
+[
+"UNH",
+"UnitedHealth",
+"Healthcare"
+],
+[
+"V",
+"Visa",
+"Payments"
+],
+[
+"MA",
+"Mastercard",
+"Payments"
+],
+[
+"NFLX",
+"Netflix",
+"Communication"
+],
+[
+"PLTR",
+"Palantir",
+"Technology"
+],
+[
+"FDX",
+"FedEx",
+"Industrials"
+]
+],
+"indices": [
+[
+"NIFTY50",
+"NIFTY 50",
+"^NSEI",
+"IN",
+"INR",
+"NIFTY 50"
+],
+[
+"SENSEX",
+"SENSEX",
+"^BSESN",
+"IN",
+"INR",
+""
+],
+[
+"BANKNIFTY",
+"NIFTY Bank",
+"^NSEBANK",
+"IN",
+"INR",
+"NIFTY BANK"
+],
+[
+"NIFTY500",
+"NIFTY 500",
+"^CRSLDX",
+"IN",
+"INR",
+"NIFTY 500"
+],
+[
+"MIDCAP150",
+"NIFTY Midcap 150",
+"NIFTYMIDCAP150.NS",
+"IN",
+"INR",
+"NIFTY MIDCAP 150"
+],
+[
+"SMALLCAP250",
+"NIFTY Smallcap 250",
+"NIFTYSMLCAP250.NS",
+"IN",
+"INR",
+"NIFTY SMLCAP 250"
+],
+[
+"NIFTYIT",
+"NIFTY IT",
+"^CNXIT",
+"IN",
+"INR",
+"NIFTY IT"
+],
+[
+"NIFTYAUTO",
+"NIFTY Auto",
+"^CNXAUTO",
+"IN",
+"INR",
+"NIFTY AUTO"
+],
+[
+"NIFTYPHARMA",
+"NIFTY Pharma",
+"^CNXPHARMA",
+"IN",
+"INR",
+"NIFTY PHARMA"
+],
+[
+"NIFTYFMCG",
+"NIFTY FMCG",
+"^CNXFMCG",
+"IN",
+"INR",
+"NIFTY FMCG"
+],
+[
+"NIFTYMETAL",
+"NIFTY Metal",
+"^CNXMETAL",
+"IN",
+"INR",
+"NIFTY METAL"
+],
+[
+"NIFTYREALTY",
+"NIFTY Realty",
+"^CNXREALTY",
+"IN",
+"INR",
+"NIFTY REALTY"
+],
+[
+"NIFTYENERGY",
+"NIFTY Energy",
+"^CNXENERGY",
+"IN",
+"INR",
+"NIFTY ENERGY"
+],
+[
+"NIFTYINFRA",
+"NIFTY Infrastructure",
+"^CNXINFRA",
+"IN",
+"INR",
+"NIFTY INFRA"
+],
+[
+"NIFTYPSUBANK",
+"NIFTY PSU Bank",
+"^CNXPSUBANK",
+"IN",
+"INR",
+"NIFTY PSU BANK"
+],
+[
+"NIFTYFIN",
+"NIFTY Financial Services",
+"NIFTY_FIN_SERVICE.NS",
+"IN",
+"INR",
+"NIFTY FIN SERVICE"
+],
+[
+"NIFTYCONSUM",
+"NIFTY India Consumption",
+"^CNXCONSUM",
+"IN",
+"INR",
+"NIFTY CONSUMPTION"
+],
+[
+"NIFTYPSE",
+"NIFTY PSE",
+"^CNXPSE",
+"IN",
+"INR",
+"NIFTY PSE"
+],
+[
+"INDIAVIX",
+"India VIX",
+"^INDIAVIX",
+"IN",
+"",
+"INDIA VIX"
+],
+[
+"SP500",
+"S&P 500",
+"^GSPC",
+"US",
+"USD",
+""
+],
+[
+"NASDAQ",
+"Nasdaq Composite",
+"^IXIC",
+"US",
+"USD",
+""
+],
+[
+"SOX",
+"US semiconductors (SOX)",
+"^SOX",
+"US",
+"USD",
+""
+],
+[
+"VIX",
+"US VIX",
+"^VIX",
+"US",
+"",
+""
+],
+[
+"SHANGHAI",
+"Shanghai Composite",
+"000001.SS",
+"WORLD",
+"CNY",
+""
+],
+[
+"HANGSENG",
+"Hang Seng",
+"^HSI",
+"WORLD",
+"HKD",
+""
+],
+[
+"NIKKEI",
+"Nikkei 225",
+"^N225",
+"WORLD",
+"JPY",
+""
+],
+[
+"EEM",
+"Emerging markets (EEM)",
+"EEM",
+"US",
+"USD",
+""
+]
+],
+"drivers": [
+[
+"BRENT",
+"Brent crude",
+"BZ=F",
+"commodity",
+"USD",
+"$ a barrel"
+],
+[
+"WTI",
+"US crude (WTI)",
+"CL=F",
+"commodity",
+"USD",
+"$ a barrel"
+],
+[
+"NATGAS",
+"US natural gas",
+"NG=F",
+"commodity",
+"USD",
+"$ per MMBtu"
+],
+[
+"GOLD",
+"Gold",
+"GC=F",
+"commodity",
+"USD",
+"$ an ounce"
+],
+[
+"SILVER",
+"Silver",
+"SI=F",
+"commodity",
+"USD",
+"$ an ounce"
+],
+[
+"COPPER",
+"Copper",
+"HG=F",
+"commodity",
+"USD",
+"$ a pound"
+],
+[
+"ALUMINIUM",
+"Aluminium",
+"ALI=F",
+"commodity",
+"USD",
+"$ a tonne"
+],
+[
+"STEEL",
+"US steel (hot-rolled)",
+"HRC=F",
+"commodity",
+"USD",
+"$ a ton"
+],
+[
+"IRONORE",
+"Iron ore",
+"TIO=F",
+"commodity",
+"USD",
+"$ a tonne"
+],
+[
+"PALMOIL",
+"Palm oil",
+"CPO=F",
+"commodity",
+"USD",
+"$ a tonne"
+],
+[
+"SOYOIL",
+"Soybean oil",
+"ZL=F",
+"commodity",
+"USD",
+"cents a pound"
+],
+[
+"SUGAR",
+"Raw sugar",
+"SB=F",
+"commodity",
+"USD",
+"cents a pound"
+],
+[
+"COTTON",
+"Cotton",
+"CT=F",
+"commodity",
+"USD",
+"cents a pound"
+],
+[
+"FREIGHT",
+"Dry-bulk freight (BDRY)",
+"BDRY",
+"commodity",
+"USD",
+""
+],
+[
+"USDINR",
+"US dollar in rupees",
+"INR=X",
+"fx",
+"INR",
+"₹ a dollar"
+],
+[
+"DXY",
+"Dollar index",
+"DX-Y.NYB",
+"fx",
+"",
+""
+],
+[
+"USDCNY",
+"US dollar in yuan",
+"CNY=X",
+"fx",
+"CNY",
+""
+],
+[
+"US10Y",
+"US 10-year yield",
+"^TNX",
+"rate",
+"",
+"%"
+],
+[
+"BITCOIN",
+"Bitcoin",
+"BTC-USD",
+"crypto",
+"USD",
+""
+]
+],
+"sector_index": {
+"Financial Services": "NIFTYFIN",
+"Information Technology": "NIFTYIT",
+"Oil Gas & Consumable Fuels": "NIFTYENERGY",
+"Power": "NIFTYENERGY",
+"Metals & Mining": "NIFTYMETAL",
+"Automobile and Auto Components": "NIFTYAUTO",
+"Healthcare": "NIFTYPHARMA",
+"Fast Moving Consumer Goods": "NIFTYFMCG",
+"Realty": "NIFTYREALTY",
+"Construction": "NIFTYINFRA",
+"Construction Materials": "NIFTYINFRA",
+"Consumer Durables": "NIFTYCONSUM",
+"Consumer Services": "NIFTYCONSUM",
+"Telecommunication": "NIFTYINFRA",
+"Capital Goods": "NIFTY500",
+"Chemicals": "NIFTY500"
+}
+}

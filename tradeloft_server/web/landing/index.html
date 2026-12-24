@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tradeloft: get your ducks in a row</title>
+<meta name="description" content="A self-hosted research desk for Indian stocks and whatever moves them from abroad. It watches prices, news and trends, compares companies from a day to ten years, and gives your AI agents 52 tools.">
+<meta name="theme-color" content="#14343b">
+<meta property="og:title" content="Tradeloft: get your ducks in a row">
+<meta property="og:description" content="A self-hosted research desk for Indian stocks and whatever moves them from abroad.">
+<meta property="og:image" content="assets/og.jpg">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" href="assets/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="#top"><img src="assets/icon.svg" width="34" height="34" alt=""><span>Tradeloft</span></a><nav aria-label="Page"><a href="#look">Look inside</a><a href="#wont">Limits</a><a href="#run">Run it</a></nav><a class="btn small" href="#run" data-app>Run your own</a></header>
+
+<main>
+<div class="story" id="top">
+  <div class="stage" aria-hidden="true"><canvas></canvas><img src="assets/still.webp" width="1600" height="1000" alt=""><div class="tag" hidden><b></b><span></span></div></div>
+  <section class="beat hero"><div class="say">
+    <h1>Get your ducks in a row.</h1>
+    <p>A research desk for Indian stocks, and for whatever moves them from abroad. It runs on your own server.</p>
+    <p class="do"><a class="btn" href="#run" data-app>Run your own</a><button class="link" type="button" data-quack>Say hello to the ducks</button></p>
+  </div><p class="hint"><span class="mouse">Drag a duck. The strip is your view of a stock, the ducks are your reasons.</span><span class="touch">Tap a duck. The strip is your view of a stock, the ducks are your reasons.</span></p></section>
+  <section class="beat left"><div class="say">
+    <h2>One view, from tomorrow to ten years.</h2>
+    <p>Over a few days nobody has much of an edge, and Tradeloft says so: that end lies almost flat. The far end bends with profit, growth and the price you pay.</p>
+  </div></section>
+  <section class="beat left"><div class="say">
+    <h2>A reason stops being true. You hear about it.</h2>
+    <p>Every reason you can measure is checked each day. This one said sales grow over 15% a year. They slowed, so its duck lifted and the whole view moved.</p>
+  </div></section>
+  <section class="beat right"><div class="say">
+    <h2>Lay companies side by side.</h2>
+    <p>Two to eight of them, over the same six horizons and the same questions. When it's too close to call, it says that.</p>
+  </div></section>
+  <section class="beat left"><div class="say">
+    <h2>Crude moves in the Gulf. An airline in Mumbai feels it.</h2>
+    <p>We tested 1,161 links between the world and Indian sectors on five years of weekly prices. The ones that held up are in. The popular ones that didn't are listed as well.</p>
+  </div></section>
+  <section class="beat right"><div class="say">
+    <h2>Your agents do the legwork.</h2>
+    <p>Claude, Codex or a model on your own machine gets 52 tools: prices, filings, screens, comparisons, pages. What they write stays a draft until you keep it.</p>
+  </div></section>
+</div>
+
+<div class="paper">
+  <section class="look" id="look">
+    <h2>Look inside</h2>
+    <p class="lead">Pictures from the built-in demo. Every company, price and headline in them is invented.</p>
+    <div class="grid">
+      <button class="t" data-n="0"><img src="assets/shots/today.webp" width="1440" height="900" alt="" loading="lazy"><b>Today</b><span>What changed since you last looked</span></button>
+      <button class="t" data-n="1"><img src="assets/shots/watchlist.webp" width="1440" height="900" alt="" loading="lazy"><b>Watchlist</b><span>Every trend at a glance</span></button>
+      <button class="t" data-n="2"><img src="assets/shots/stock.webp" width="1440" height="900" alt="" loading="lazy"><b>A stock</b><span>Six horizons and your reasons</span></button>
+      <button class="t" data-n="3"><img src="assets/shots/compare.webp" width="1440" height="900" alt="" loading="lazy"><b>Compare</b><span>Up to eight side by side</span></button>
+      <button class="t" data-n="4"><img src="assets/shots/market.webp" width="1440" height="900" alt="" loading="lazy"><b>Ripples</b><span>From oil and New York to Mumbai</span></button>
+      <button class="t" data-n="5"><img src="assets/shots/picks.webp" width="1440" height="900" alt="" loading="lazy"><b>Picks</b><span>With the case against each</span></button>
+      <button class="t" data-n="6"><img src="assets/shots/page.webp" width="1440" height="900" alt="" loading="lazy"><b>Research</b><span>Pages that check their numbers</span></button>
+      <button class="t" data-n="7"><img src="assets/shots/agents.webp" width="1440" height="900" alt="" loading="lazy"><b>Agents</b><span>Ask, and watch them work</span></button>
+    </div>
+  </section>
+
+  <section class="wont" id="wont">
+    <h2>What it won't do</h2>
+    <p class="fill">It won't place an order. It won't tell you a stock is going up tomorrow: signals that have been studied for decades say very little about the next day, so its odds never leave 42 to 58 in 100. Some days it finds nothing worth picking, and says so. It keeps every pick it ever made, the bad ones too. It's a research tool, not advice.</p>
+  </section>
+
+  <section class="run" id="run">
+    <h2>Run your own</h2>
+    <p class="lead">You need Docker on a machine you own. No account anywhere else, and it works before you add a single API key.</p>
+    <ol>
+      <li><b>Start the server</b><div class="code"><pre>git clone https://github.com/OpenVibes/tradeloft
+cd tradeloft/server
+docker compose up -d --build</pre><button type="button" class="copy">Copy</button></div></li>
+      <li><b>Open it and make your account</b><p>Go to <code>http://&lt;server&gt;:8720/app/</code>. The first account owns the server, then sign-up closes. Keep it on a private network such as Tailscale.</p></li>
+      <li><b>Give your agent the tools</b><div class="code"><pre>claude mcp add --transport http -s user tradeloft http://&lt;server&gt;:8720/mcp --header "Authorization: Bearer tlk_…"</pre><button type="button" class="copy">Copy</button></div></li>
+    </ol>
+  </section>
+</div>
+</main>
+
+<footer><img src="assets/icon.svg" width="44" height="44" alt=""><p>MIT licensed. Part of OpenVibes. Not affiliated with NSE, BSE or any data provider. Not investment advice.</p><p><a href="https://github.com/OpenVibes/tradeloft">Source on GitHub</a></p></footer>
+<script type="module" src="main.js"></script>
+</body>
+</html>

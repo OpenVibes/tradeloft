@@ -1,0 +1,558 @@
+[
+{
+"name": "Bloomberg Markets",
+"url": "https://feeds.bloomberg.com/markets/news.rss",
+"region": "WORLD",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "Business Standard Companies",
+"url": "https://www.business-standard.com/rss/companies-101.rss",
+"region": "IN",
+"topics": [
+"companies"
+],
+"every": 15
+},
+{
+"name": "Business Standard Economy",
+"url": "https://www.business-standard.com/rss/economy-102.rss",
+"region": "IN",
+"topics": [
+"macro"
+],
+"every": 15
+},
+{
+"name": "Business Standard Markets",
+"url": "https://www.business-standard.com/rss/markets-106.rss",
+"region": "IN",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "BusinessLine Agri",
+"url": "https://www.thehindubusinessline.com/economy/agri-business/feeder/default.rss",
+"region": "IN",
+"topics": [
+"agri",
+"commodities"
+],
+"every": 15
+},
+{
+"name": "BusinessLine Commodities",
+"url": "https://www.thehindubusinessline.com/markets/commodities/feeder/default.rss",
+"region": "IN",
+"topics": [
+"commodities"
+],
+"every": 15
+},
+{
+"name": "BusinessLine Companies",
+"url": "https://www.thehindubusinessline.com/companies/feeder/default.rss",
+"region": "IN",
+"topics": [
+"companies"
+],
+"every": 15
+},
+{
+"name": "BusinessLine Economy",
+"url": "https://www.thehindubusinessline.com/economy/feeder/default.rss",
+"region": "IN",
+"topics": [
+"macro"
+],
+"every": 15
+},
+{
+"name": "BusinessLine Markets",
+"url": "https://www.thehindubusinessline.com/markets/feeder/default.rss",
+"region": "IN",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "BusinessLine Stock Markets",
+"url": "https://www.thehindubusinessline.com/markets/stock-markets/feeder/default.rss",
+"region": "IN",
+"topics": [
+"stocks"
+],
+"every": 15
+},
+{
+"name": "CNBC Economy",
+"url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+"region": "US",
+"topics": [
+"macro"
+],
+"every": 15
+},
+{
+"name": "CNBC Finance",
+"url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
+"region": "US",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "CNBC-TV18 Business",
+"url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/business.xml",
+"region": "IN",
+"topics": [
+"business"
+],
+"every": 15
+},
+{
+"name": "CNBC-TV18 Earnings",
+"url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/earnings.xml",
+"region": "IN",
+"topics": [
+"earnings"
+],
+"every": 15
+},
+{
+"name": "CNBC-TV18 Economy",
+"url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/economy.xml",
+"region": "IN",
+"topics": [
+"macro"
+],
+"every": 15
+},
+{
+"name": "CNBC-TV18 Market",
+"url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml",
+"region": "IN",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "ECB",
+"url": "https://www.ecb.europa.eu/rss/press.html",
+"region": "WORLD",
+"topics": [
+"central-bank"
+],
+"every": 60
+},
+{
+"name": "ET Commodities",
+"url": "https://economictimes.indiatimes.com/markets/commodities/rssfeeds/1808152121.cms",
+"region": "IN",
+"topics": [
+"commodities"
+],
+"every": 15
+},
+{
+"name": "ET Economy",
+"url": "https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms",
+"region": "IN",
+"topics": [
+"macro"
+],
+"every": 15
+},
+{
+"name": "ET Forex",
+"url": "https://economictimes.indiatimes.com/markets/forex/rssfeeds/1150221130.cms",
+"region": "IN",
+"topics": [
+"currencies"
+],
+"every": 15
+},
+{
+"name": "ET Industry",
+"url": "https://economictimes.indiatimes.com/industry/rssfeeds/13352306.cms",
+"region": "IN",
+"topics": [
+"industry"
+],
+"every": 15
+},
+{
+"name": "ET Markets",
+"url": "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
+"region": "IN",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "ET Stocks",
+"url": "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms",
+"region": "IN",
+"topics": [
+"stocks"
+],
+"every": 15
+},
+{
+"name": "FT Markets",
+"url": "https://www.ft.com/markets?format=rss",
+"region": "WORLD",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "US Fed",
+"url": "https://www.federalreserve.gov/feeds/press_all.xml",
+"region": "US",
+"topics": [
+"central-bank"
+],
+"every": 60
+},
+{
+"name": "Google News India",
+"url": "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-IN&gl=IN&ceid=IN:en",
+"region": "IN",
+"topics": [
+"business"
+],
+"every": 15
+},
+{
+"name": "Reuters India",
+"url": "https://news.google.com/rss/search?q=site:reuters.com+India+stocks+when:2d&hl=en-IN&gl=IN&ceid=IN:en",
+"region": "IN",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "Guardian Business",
+"url": "https://www.theguardian.com/uk/business/rss",
+"region": "WORLD",
+"topics": [
+"business"
+],
+"every": 15
+},
+{
+"name": "Hellenic Shipping News",
+"url": "https://www.hellenicshippingnews.com/feed/",
+"region": "WORLD",
+"topics": [
+"shipping",
+"commodities"
+],
+"every": 60
+},
+{
+"name": "Hindu Business",
+"url": "https://www.thehindu.com/business/feeder/default.rss",
+"region": "IN",
+"topics": [
+"business"
+],
+"every": 15
+},
+{
+"name": "Indian Express Business",
+"url": "https://indianexpress.com/section/business/feed/",
+"region": "IN",
+"topics": [
+"business"
+],
+"every": 15
+},
+{
+"name": "MarketWatch Top",
+"url": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+"region": "US",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "Mint Companies",
+"url": "https://www.livemint.com/rss/companies",
+"region": "IN",
+"topics": [
+"companies"
+],
+"every": 15
+},
+{
+"name": "Mint Markets",
+"url": "https://www.livemint.com/rss/markets",
+"region": "IN",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "Mint News",
+"url": "https://www.livemint.com/rss/news",
+"region": "IN",
+"topics": [
+"general"
+],
+"every": 15
+},
+{
+"name": "NDTV Profit",
+"url": "https://www.ndtvprofit.com/stories.rss",
+"region": "IN",
+"topics": [
+"markets",
+"business"
+],
+"every": 15
+},
+{
+"name": "Nasdaq Markets",
+"url": "https://www.nasdaq.com/feed/rssoutbound?category=Markets",
+"region": "US",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "OilPrice",
+"url": "https://oilprice.com/rss/main",
+"region": "WORLD",
+"topics": [
+"energy",
+"commodities"
+],
+"every": 15
+},
+{
+"name": "Rigzone",
+"url": "https://www.rigzone.com/news/rss/rigzone_latest.aspx",
+"region": "WORLD",
+"topics": [
+"energy"
+],
+"every": 15
+},
+{
+"name": "WSJ Markets",
+"url": "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
+"region": "US",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "Bloomberg Economics",
+"url": "https://feeds.bloomberg.com/economics/news.rss",
+"region": "WORLD",
+"topics": [
+"macro"
+],
+"every": 15
+},
+{
+"name": "Business Standard Finance",
+"url": "https://www.business-standard.com/rss/finance-103.rss",
+"region": "IN",
+"topics": [
+"banking"
+],
+"every": 15
+},
+{
+"name": "Business Standard Industry",
+"url": "https://www.business-standard.com/rss/industry-217.rss",
+"region": "IN",
+"topics": [
+"industry"
+],
+"every": 15
+},
+{
+"name": "BusinessLine Banking",
+"url": "https://www.thehindubusinessline.com/money-and-banking/feeder/default.rss",
+"region": "IN",
+"topics": [
+"banking"
+],
+"every": 15
+},
+{
+"name": "BusinessLine Forex",
+"url": "https://www.thehindubusinessline.com/markets/forex/feeder/default.rss",
+"region": "IN",
+"topics": [
+"currencies"
+],
+"every": 15
+},
+{
+"name": "BusinessLine Gold",
+"url": "https://www.thehindubusinessline.com/markets/gold/feeder/default.rss",
+"region": "IN",
+"topics": [
+"gold"
+],
+"every": 15
+},
+{
+"name": "CNBC Energy",
+"url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19836768",
+"region": "WORLD",
+"topics": [
+"energy"
+],
+"every": 15
+},
+{
+"name": "CNBC World Markets",
+"url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839069",
+"region": "WORLD",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "CNBC-TV18 Companies",
+"url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/companies.xml",
+"region": "IN",
+"topics": [
+"companies"
+],
+"every": 15
+},
+{
+"name": "ET Banking",
+"url": "https://economictimes.indiatimes.com/industry/banking/finance/rssfeeds/13358259.cms",
+"region": "IN",
+"topics": [
+"banking"
+],
+"every": 15
+},
+{
+"name": "ET Energy",
+"url": "https://economictimes.indiatimes.com/industry/energy/rssfeeds/13358350.cms",
+"region": "IN",
+"topics": [
+"energy"
+],
+"every": 15
+},
+{
+"name": "ET Tech",
+"url": "https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms",
+"region": "IN",
+"topics": [
+"technology"
+],
+"every": 15
+},
+{
+"name": "FT Commodities",
+"url": "https://www.ft.com/commodities?format=rss",
+"region": "WORLD",
+"topics": [
+"commodities"
+],
+"every": 15
+},
+{
+"name": "Financial Express",
+"url": "https://news.google.com/rss/search?q=site:financialexpress.com+market+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+"region": "IN",
+"topics": [
+"markets"
+],
+"every": 15
+},
+{
+"name": "OPEC news",
+"url": "https://news.google.com/rss/search?q=OPEC%2B+output+when:2d&hl=en-US&gl=US&ceid=US:en",
+"region": "WORLD",
+"topics": [
+"energy"
+],
+"every": 60
+},
+{
+"name": "Kitco",
+"url": "https://news.google.com/rss/search?q=site:kitco.com+when:2d&hl=en-US&gl=US&ceid=US:en",
+"region": "WORLD",
+"topics": [
+"gold",
+"metals"
+],
+"every": 15
+},
+{
+"name": "Mining.com",
+"url": "https://news.google.com/rss/search?q=site:mining.com+when:2d&hl=en-US&gl=US&ceid=US:en",
+"region": "WORLD",
+"topics": [
+"metals",
+"mining"
+],
+"every": 15
+},
+{
+"name": "Moneycontrol",
+"url": "https://news.google.com/rss/search?q=site:moneycontrol.com+(stock+OR+shares+OR+nifty)+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+"region": "IN",
+"topics": [
+"markets",
+"stocks"
+],
+"every": 15
+},
+{
+"name": "Mint Industry",
+"url": "https://www.livemint.com/rss/industry",
+"region": "IN",
+"topics": [
+"industry"
+],
+"every": 15
+},
+{
+"name": "World Grain",
+"url": "https://www.world-grain.com/rss/articles",
+"region": "WORLD",
+"topics": [
+"agri"
+],
+"every": 60
+},
+{
+"name": "gCaptain",
+"url": "https://gcaptain.com/feed/",
+"region": "WORLD",
+"topics": [
+"shipping"
+],
+"every": 60
+}
+]

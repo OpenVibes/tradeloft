@@ -1,0 +1,1 @@
+{"version":"0.1.0","jobs":{},"ai":{"on":false,"model":"qwen2.5:7b","ready":false,"fast_model":"qwen2.5:3b","fast_ready":false},"bytes":46282116,"counts":{"instruments":150,"daily_bars":263400,"stories":18,"pages":5,"alerts":7},"demo":true}

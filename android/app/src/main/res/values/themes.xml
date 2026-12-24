@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Tradeloft" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/floor</item>
+    </style>
+</resources>
