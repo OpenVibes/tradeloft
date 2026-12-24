@@ -211,6 +211,12 @@ class News:
         up, down = bool(UP.search(title)), bool(DOWN.search(title))
         return "", 1 if up and not down else -1 if down and not up else 0
 
+    @classmethod
+    def by_rule(cls, r: dict[str, Any]) -> tuple[str, int]:
+        """What a story is and whether it is good or bad, by fixed rules only: this is what research uses, never the local model's label."""
+        kind, lean = cls.kind_of(r["title"], r["summary"] or "")
+        return kind, 0 if "?" in r["title"] else lean     # a question is neither good nor bad news
+
     # ------------------------------------------------------------ taking stories in
 
     @staticmethod
@@ -244,9 +250,7 @@ class News:
                 if len(w & ow) >= 4 and len(w & ow) / max(1, min(len(w), len(ow))) >= 0.62 and self._agree(mine, self._names_in(o["title"])):
                     same = o["same_as"] or o["n"]
                     break
-        ev, lean = self.kind_of(title, x.get("summary") or "")
-        if "?" in title:                              # a question is neither good nor bad news
-            lean = 0
+        ev, lean = self.by_rule({"title": title, "summary": x.get("summary")})
         n = self.db.x("INSERT INTO news(key,kind,title,summary,url,source,region,at,got_at,words,same_as,event,lean,read_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'rules')",
                       (key, kind, title, clean(x.get("summary"))[:700], (x.get("url") or "")[:900], (x.get("source") or source)[:80], region, at, time.time(), " ".join(sorted(w)), same, ev, lean)).lastrowid
         got = dict(self.about(title, x.get("summary") or "")) | dict(links or [])
@@ -405,7 +409,7 @@ class News:
                  "about": [{"id": t, "name": names[t]["name"], "symbol": names[t]["symbol"]} if t in names else {"id": t, "name": t.split(":", 1)[-1], "symbol": ""} for t in links.get(r["n"], [])]} for r in rows]
 
     def mood(self, id_: str, days: int = 7) -> dict[str, int]:
-        c = Counter((r["lean"] or 0) for r in self.db.q("SELECT n.lean FROM news n JOIN news_links l ON l.n=n.n WHERE l.target=? AND n.same_as IS NULL AND n.at>?", (id_, time.time() - days * 86400)))
+        c = Counter(self.by_rule(r)[1] for r in self.db.q("SELECT n.title,n.summary FROM news n JOIN news_links l ON l.n=n.n WHERE l.target=? AND n.same_as IS NULL AND n.at>?", (id_, time.time() - days * 86400)))
         return {"up": sum(v for k, v in c.items() if k > 0), "down": sum(v for k, v in c.items() if k < 0), "flat": c.get(0, 0)}
 
     def add_feed(self, a: Any, name: str, url: str, region: str) -> None:

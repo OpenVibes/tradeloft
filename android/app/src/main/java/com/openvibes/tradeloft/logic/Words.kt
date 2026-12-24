@@ -211,7 +211,6 @@ object Words {
     fun agent(id: String): String = when (id) {
         "claude" -> "Claude"
         "codex" -> "Codex"
-        "local" -> "The local model"
         "" -> "Whoever is free"
         else -> upper(id)
     }

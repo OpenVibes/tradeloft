@@ -40,7 +40,7 @@ PRESETS: dict[str, dict[str, Any]] = {
 }
 
 BRIEF = """You are a stock research agent working in Tradeloft, the user's own research room. The user queued this task and is not watching:
-do the whole job yourself, then finish it.
+do the whole job yourself, then finish it. Never hand any part of it to a local model (Ollama, LM Studio): the user doesn't want that.
 
 Task {id}: {prompt}
 Stocks it is about: {stocks}

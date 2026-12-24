@@ -333,7 +333,7 @@ class Picks:
         links = [z for z in ripple.for_stock(self.m, i) if z["usual_pct"] is not None and abs(z["usual_pct"]) >= 0.4]
         for z in links[:2]:
             (why if z["usual_pct"] > 0 else against).append(f"{z['name']} moved {z['week_pct']:+.1f}% this week, usually worth {z['usual_pct']:+.1f}% here")
-        bad = [n for n in self.loft.news.list([i], since=time.time() - 5 * 86400, limit=10) if (n["lean"] or 0) < 0]
+        bad = [n for n in self.loft.news.list([i], since=time.time() - 5 * 86400, limit=10) if self.loft.news.by_rule(n)[1] < 0]
         if bad:
             against.append(f"In the news: {bad[0]['title'][:110]}")
         plan = None

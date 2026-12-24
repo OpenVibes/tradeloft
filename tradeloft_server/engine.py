@@ -198,8 +198,7 @@ class Engine:
         return {"chosen": day}
 
     def tasks(self) -> int:
-        self.agents.sweep()
-        return self.agents.run_local()
+        return self.agents.sweep()
 
     def notes(self) -> str:
         """The morning note at 08:45 and the evening one at 16:15, on trading days."""

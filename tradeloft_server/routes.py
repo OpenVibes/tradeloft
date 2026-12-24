@@ -553,7 +553,7 @@ def remove(table: str, n: int, request: Request) -> dict[str, Any]:
 def tasks(request: Request, status: str = "") -> dict[str, Any]:
     current(request)
     a = request.app.state.agents
-    return {"tasks": a.list(status), "workers": a.workers(), "local": L(request).ai.status() if L(request).ai else {"on": False}}
+    return {"tasks": a.list(status), "workers": a.workers()}
 
 
 @router.post("/tasks")

@@ -59,7 +59,7 @@ export function newList(then) {
 }
 export function askAgent(stocks = [], text = "") {
   const d = ask("Ask an agent", html`<form class="stack" data-do="sendAsk"><label class="f">What should it find out?<textarea name="prompt" required rows="4" placeholder="Read the last two results calls. What did management promise, and did it happen?">${text}</textarea></label>
-    ${stocks.length ? html`<p class="hint">About ${stocks.map((s) => s.symbol).join(", ")}</p>` : ""}<label class="f">Who<select name="agent"><option value="">Whoever is free</option><option value="claude">Claude</option><option value="codex">Codex</option><option value="local">The local model (Tradeloft's own numbers only)</option></select></label>
+    ${stocks.length ? html`<p class="hint">About ${stocks.map((s) => s.symbol).join(", ")}</p>` : ""}<label class="f">Who<select name="agent"><option value="">Whoever is free</option><option value="claude">Claude</option><option value="codex">Codex</option></select></label>
     <div class="row end"><button class="btn">Send it</button></div></form>`);
   on({ async sendAsk(f) { const r = await api("/tasks", { ...fields(f), stocks: stocks.map((s) => s.id) }); d.close(); location.hash = `#/task/${r.task.id}`; } });
 }
@@ -75,7 +75,7 @@ const RULE = {
   news: html`<label class="row"><input type="checkbox" name="bad_only"> Only bad news</label>`, filing: html`<p class="hint">Every filing the company makes with the exchange.</p>`,
   results: html`<label class="f">Days before the results<input name="days" type="number" value="3"></label>`,
   driver: html`<div class="cols"><label class="f">When it moves, %<input name="pct" type="number" step="any" value="4"></label><label class="f">Within days<input name="days" type="number" value="5"></label></div>`,
-  agent: html`<label class="f">What should the agent look for each time?<textarea name="prompt" required placeholder="What changed since last time? Orders, results, prices of raw materials. Only what is new."></textarea></label><label class="f">Who<select name="agent"><option value="claude">Claude</option><option value="codex">Codex</option><option value="local">The local model</option></select></label>`,
+  agent: html`<label class="f">What should the agent look for each time?<textarea name="prompt" required placeholder="What changed since last time? Orders, results, prices of raw materials. Only what is new."></textarea></label><label class="f">Who<select name="agent"><option value="claude">Claude</option><option value="codex">Codex</option></select></label>`,
 };
 export function addWatch(stocks, then, kind = "trend") {
   const G = state.guide.watch_kinds;

@@ -23,7 +23,7 @@ import com.openvibes.tradeloft.logic.Times
 import com.openvibes.tradeloft.logic.Words
 import com.openvibes.tradeloft.logic.realMinus
 
-private val agents = listOf("" to "Whoever is free", "claude" to "Claude", "codex" to "Codex", "local" to "The local model")
+private val agents = listOf("" to "Whoever is free", "claude" to "Claude", "codex" to "Codex")
 
 private fun workers(all: List<Worker>): String {
     val here = all.filter { it.here }

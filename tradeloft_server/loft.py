@@ -198,7 +198,7 @@ class Loft:
                 rest = q["pct"] - part
                 times = abs(rest) / sd if sd else None
         since = time.time() - 40 * 3600
-        stories = [s for s in self.news.list([id_], since=since, limit=8) if s["event"] or s["lean"]][:3]
+        stories = [s for s in self.news.list([id_], since=since, limit=8) if any(self.news.by_rule(s))][:3]
         day = self.when(q, r["market"])
         t = f"{q['pct']:+.1f}% {day}."
         if parts:

@@ -1,14 +1,15 @@
 """MCP tools, the queue, and the runner that works through it."""
 import json
+import re
 import sys
 import time
 
 import pytest
 
 from tradeloft_server import runner
-from tradeloft_server.db import Conflict
+from tradeloft_server.db import Conflict, Invalid
 
-from .conftest import BOT, MAYA
+from .conftest import BOT, H, MAYA
 
 
 def test_tools_by_key(mcp):
@@ -102,3 +103,31 @@ def test_when_an_agent_is_back():
     assert runner.back_at("You've hit your 5-hour limit · resets 5:20am (Asia/Calcutta)", now) - now == 64 * 60 + 60
     assert runner.back_at("try again in 2 hours 5 minutes", now) - now == 125 * 60 + 60
     assert runner.back_at("limit reached", now) - now == 1800
+
+
+def test_research_is_never_done_by_a_local_model(loft, client, mcp):
+    """The user's rule, 2026-12-24."""
+    import inspect
+
+    from tradeloft_server import agents, engine, loft as rooms, picks, research
+    for name in ("local", "Local model", "ollama", "qwen3.5:9b"):
+        with pytest.raises(Invalid, match="never uses a local model"):
+            loft.agents.add(MAYA, "What changed in shipbuilding?", agent=name)
+        with pytest.raises(Invalid, match="never uses a local model"):
+            loft.watches.create(MAYA, "agent", [], {"prompt": "What changed in shipbuilding?", "agent": name})
+    assert client.post("/api/v1/tasks", json={"prompt": "What changed in shipbuilding?", "agent": "local"}, headers=H).status_code in (400, 422)
+    n = loft.agents.add(MAYA, "What changed in shipbuilding this week?")["id"]
+    assert loft.agents.claim("Desk", ["qwen3.5:9b", "ollama"]) is None and loft.agents.get(n)["status"] == "queued"      # it waits for a real agent
+    loft.agents.cancel(MAYA, n)
+    for m in (agents, engine, research, picks, rooms):
+        assert not re.search(r"\bai\.(?!status|close)\w+\(", inspect.getsource(m)), m.__name__
+
+
+def test_research_does_not_see_the_local_models_label(loft):
+    n = loft.news.add({"title": "Tejora Defence Systems opens a new office in Pune", "url": "https://example.com/office", "at": time.time()}, "Tradewind")
+    before = loft.news.mood("NSE:TEJORA")
+    loft.db.x("UPDATE news SET lean=-2, why='The model thought it was bad', read_by='qwen3.5:9b' WHERE n=?", (n,))
+    from tradeloft_server.mcp_tools import slim_news
+    told = slim_news(next(x for x in loft.news.list(["NSE:TEJORA"], limit=40) if x["n"] == n))
+    assert loft.news.mood("NSE:TEJORA") == before and told["lean"] == 0 and "why" not in told
+    loft.db.x("DELETE FROM news WHERE n=?", (n,))

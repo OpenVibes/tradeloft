@@ -192,7 +192,7 @@ Kinds and their rules (from `/guide`):
 
 ## 9. Agents
 
-- `GET /tasks?status=open`, `POST /tasks {"prompt","stocks","agent":"claude|codex|local|"}`, `GET /tasks/{id}`, `POST /tasks/{id}/cancel`.
+- `GET /tasks?status=open`, `POST /tasks {"prompt","stocks","agent":"claude|codex|"}`, `GET /tasks/{id}`, `POST /tasks/{id}/cancel`.
 - Runner: `POST /tasks/claim {"worker","agents"}` → `{"task": Task|null}`, `POST /tasks/{id}/beat`, `POST /tasks/{id}/finish {"summary","failed"}`, `POST /tasks/{id}/note {"text"}`, `POST /tasks/{id}/release {"summary"}` (back to the queue, with the reason as a note). The script is at `/runner.py`.
 - MCP: `/mcp`, streamable HTTP, `Authorization: Bearer tlk_…`. 52 tools with a full key, 32 with a read key.
 
@@ -202,7 +202,7 @@ Kinds and their rules (from `/guide`):
 ```json
 {"id": "nse", "name": "NSE India", "gives": ["Indian prices"], "about": "The exchange's own free data service. Live prices 1 to 3 min", "url": "https://www.nseindia.in/", "field": null, "free": null, "best": null, "keyless": true, "has_key": false, "hint": "", "on": true, "state": "working", "ok_at": "2026-12-23T21:55:19Z", "error": "", "calls_today": 1310, "ms": 240}
 ```
-- `GET /status`: version, background jobs with their last run and error, local AI, counts, `demo`.
+- `GET /status`: version, background jobs with their last run and error, the local model that labels headlines, counts, `demo`.
 
 ## 11. Live updates
 

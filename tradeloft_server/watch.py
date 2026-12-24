@@ -32,6 +32,15 @@ LOUD = ("digest", "today", "now")
 STARTERS = [("Trend turns on anything I follow", "trend", 2, 15), ("Unusual moves on anything I follow", "odd_move", 1, 5), ("Filings from companies I follow", "filing", 0, 10),
             ("News on anything I follow", "news", 0, 15), ("Results coming up", "results", 1, 360)]
 
+LOCAL = re.compile(r"local|ollama|lm.?studio|llama|qwen|gemma|mistral|deepseek", re.I)
+
+
+def no_local(agent: str) -> str:
+    """The user's rule: research is never done by a local model."""
+    if LOCAL.search(agent):
+        raise Invalid("Tradeloft never uses a local model for research. Choose Claude or Codex, or leave it to whoever is free.")
+    return agent.strip()[:40]
+
 
 class Watches:
     def __init__(self, db: DB, m: Market, loft: Any) -> None:
@@ -64,6 +73,8 @@ class Watches:
             r["on"] = self._today()                   # the day the level was set: a later split moves it
         if kind == "agent" and len(str(r["prompt"]).strip()) < 8:
             raise Invalid("Write what the agent should look into.")
+        if kind == "agent":
+            r["agent"] = no_local(str(r["agent"] or ""))
         if kind == "trend":
             r["to"] = [x for x in r["to"] if x in ("up", "down", "weakening", "recovering")] or base["to"]
         return r

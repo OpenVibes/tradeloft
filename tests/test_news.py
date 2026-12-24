@@ -105,4 +105,4 @@ def test_the_company_in_the_headline_comes_first(loft, monkeypatch):
     n = loft.news.add({"title": "Tejora Defence Systems wins a radar order", "summary": "Rivals such as Savari Two Wheelers were not in the race", "url": "https://example.com/first", "at": time.time()}, "Tradewind")
     r = loft.db.one("SELECT * FROM news WHERE n=?", (n,))
     assert loft.news.read_one(r) and "owners of Tejora Defence Systems" in o.asked[0]["prompt"]
-    assert loft.db.val("SELECT lean FROM news WHERE n=?", (n,)) == 1 and loft.db.val("SELECT read_by FROM news WHERE n=?", (n,)) == ai.fast
+    assert loft.db.val("SELECT lean FROM news WHERE n=?", (n,)) == 1 and loft.db.val("SELECT read_by FROM news WHERE n=?", (n,)) == ai.model
