@@ -193,7 +193,7 @@ class Loft:
         sec = "IDX:" + self.m.seed_doc["sector_index"][r["sector"]] if r["market"] == "IN" and r["sector"] in self.m.seed_doc["sector_index"] else None
         parts: list[dict[str, Any]] = []
         rest, times = q["pct"], None
-        for who in [w for w in (sec, ix) if w and w != id_][:1]:
+        for who in [w for w in (sec, ix) if w and w != id_ and r["kind"] != "crypto"][:1]:      # a coin trades when shares don't
             b, sd = self.beta(id_, who)
             o = self.m.quote(who)
             if o and o["pct"] is not None and b is not None:
@@ -237,7 +237,7 @@ class Loft:
         if q and bars:
             spark = (spark if self.m.quote_day(r, q) > bars[-1]["d"] else spark[:-1]) + [q["price"]]
         t = trends.get(id_)
-        ret = {k: round((spark[-1] / spark[-1 - n] - 1) * 100, 1) if len(spark) > n else None for k, n in (("1W", 5), ("1M", 21))}
+        ret = {k: round((spark[-1] / spark[-1 - n] - 1) * 100, 1) if len(spark) > n else None for k, n in ((("1W", 7), ("1M", 30)) if r["kind"] == "crypto" else (("1W", 5), ("1M", 21)))}
         votes = jload(t["votes"], {}) if t else {}
         return self.m.out(r) | {"quote": q, "trend": {"state": t["state"], "word": trend.WORDS[t["state"]], "since": t["since"], "for": votes.get("for"), "against": votes.get("against"), "move": votes.get("move")} if t else None, "spark": spark, "past": ret}
 
@@ -264,11 +264,11 @@ class Loft:
         r = self.m.resolve(text)
         i = r["id"]
         q = self.m.quote(i)
-        if (not q or q["age_s"] > 120) and not self.st.offline and self.m.is_open(r["market"]):
+        if (not q or q["age_s"] > 120) and not self.st.offline and self.m.live(r):
             self.m.refresh_quotes([i])
         bars = self.m.bars(i, "10y")
         comp = company.ratios(self.m, i) if r["kind"] == "stock" else {"have": False, "metrics": {}, "years": [], "quarters": [], "note": ""}
-        view = self.view(i) if len(bars) >= 30 else None
+        view = self.view(i) if len(bars) >= 30 and r["kind"] != "crypto" else None      # the odds were measured on shares, never on coins
         today = datetime.now(IST).date().isoformat()
         ducks = self.ducks(i)
         return {"instrument": self.m.out(r), "quote": self.m.quote(i), "trend": self.trend(i, live=True), "view": view, "company": comp, "peers": self.peers(i, comp) if r["kind"] == "stock" else [],

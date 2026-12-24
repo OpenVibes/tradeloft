@@ -485,9 +485,24 @@ val LoftJson = Json { ignoreUnknownKeys = true; coerceInputValues = true; explic
     val next: DateAhead? = null,
     val notice: Notice? = null,
     val trades: List<Trade> = emptyList(),
+    /** The currency of [quote]. A coin is priced in dollars, and its sums are in what was paid: [fx] turns one into the other, [fxTotal] into the portfolio's. */
+    val quoted: String = "",
+    val fx: Double = 1.0,
+    @SerialName("fx_total") val fxTotal: Double? = null,
+    val paid: List<Paid> = emptyList(),
 ) {
-    val instrument get() = Instrument(id, symbol, name, kind, market, currency, sector)
+    val coin get() = kind == "crypto"
+    val instrument get() = Instrument(id, symbol, name, kind, market, quoted.ifBlank { currency }, sector)
 }
+
+/** What was given for a coin, exactly as it was written down. */
+@Serializable data class Paid(val currency: String = "INR", val amount: Double = 0.0)
+
+@Serializable data class Currency(val code: String, val name: String = "")
+@Serializable data class Coins(val coins: List<Instrument> = emptyList(), val currencies: List<Currency> = emptyList())
+
+/** One coin costs [here] in the currency that was asked for. */
+@Serializable data class CoinPrice(val price: Double? = null, val here: Double? = null)
 
 @Serializable data class OwnTotal(
     val currency: String = "INR",
@@ -506,7 +521,7 @@ val LoftJson = Json { ignoreUnknownKeys = true; coerceInputValues = true; explic
 @Serializable data class OwnFact(val kind: String = "", val text: String = "", val ids: List<String> = emptyList())
 
 @Serializable data class SoldStock(
-    val id: String, val symbol: String = "", val name: String = "", val currency: String = "INR", val quantity: Double = 0.0,
+    val id: String, val symbol: String = "", val name: String = "", val kind: String = "stock", val currency: String = "INR", val quantity: Double = 0.0,
     val gain: Double = 0.0, @SerialName("gain_pct") val gainPct: Double? = null, val last: String = "", val all: Boolean = false,
 )
 
@@ -520,6 +535,9 @@ val LoftJson = Json { ignoreUnknownKeys = true; coerceInputValues = true; explic
     val facts: List<OwnFact> = emptyList(),
     val sold: List<SoldStock> = emptyList(),
     val `when`: String = "",
+    /** How many stocks and coins there are, whichever part this is, and the sums of both when it is everything. */
+    val has: Map<String, Int> = emptyMap(),
+    val parts: Map<String, OwnTotal> = emptyMap(),
 )
 
 /** Each point: the day, what it was worth, what was paid, and the same money in [market]. */
@@ -538,7 +556,7 @@ val LoftJson = Json { ignoreUnknownKeys = true; coerceInputValues = true; explic
 @Serializable data class Trade(
     val n: Int, val id: String = "", val symbol: String = "", val name: String = "", val currency: String = "INR", val side: String = "buy",
     val date: String? = null, val quantity: Double = 0.0, val price: Double = 0.0, val charges: Double = 0.0, val note: String = "",
-    val by: String = "", val split: Double = 1.0,
+    val by: String = "", val split: Double = 1.0, val kind: String = "stock", val total: Double = 0.0,
 )
 
 @Serializable data class Trades(val trades: List<Trade> = emptyList())

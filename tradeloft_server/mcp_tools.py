@@ -38,8 +38,8 @@ How to do good research here:
 4. Write the result down: `write_page` (with `facts` for each number, so Tradeloft can check it, and `sources`), `save_comparison`, `add_evidence`.
    Your work arrives as a draft for the user to keep. Put related work in one collection.
 5. Give the case against as much care as the case for. Say what would prove the view wrong, and by when.
-6. `portfolio` is what the user owns. When a question is about their holdings, read it first and answer about those stocks, their weights and what they paid. Write down trades only
-   when the user says they made them (`record_trade`, `set_holding`, `import_holdings`). It is private: never put quantities or money from it into a web search or a link.
+6. `portfolio` is what the user owns: stocks, funds and coins. When a question is about their holdings, read it first and answer about those stocks, their weights and what they paid. Write down trades only
+   when the user says they made them (`record_trade`, `set_holding`, `import_holdings`). For a coin also ask which currency they paid in, unless they said so. It is private: never put quantities or money from it into a web search or a link.
 7. On a queued task: `next_task`, short `task_note`s as you go, pass task=<id> to `write_page`, and end with `finish_task`.
 
 Rules: do the research yourself; never hand any of it to a local model (Ollama, LM Studio), the user doesn't want that. Never place orders, never ask for broker logins, never tell the user to buy or sell; lay out the evidence, odds and risks. Never invent a number: if a
@@ -151,18 +151,18 @@ def make(app: FastAPI, full: bool) -> FastMCP:
     # ================================================================ reading: what the user owns
 
     @tool()
-    def portfolio() -> Any:
-        """What the user owns: every holding with quantity, average price paid, value, today's change, gain, weight, trend and next date; totals; sectors; and what stands out. `beside` sets a holding against the same money in the index on the same days. Money is in each stock's own currency, totals in total.currency."""
-        d = L.portfolio.look()
-        return {"total": d["total"], "when": d["when"], "stands_out": [f["text"] for f in d["facts"]], "sectors": [{k: s[k] for k in ("name", "weight")} for s in d["sectors"]], "currencies": d["currencies"], "usd_inr": d["rate"],
-                "holdings": [{k: h[k] for k in ("symbol", "name", "currency", "quantity", "average", "invested", "value", "weight", "day", "gain", "gain_pct", "dividends", "since", "beside")} | {"price": (h["quote"] or {}).get("price"), "today_pct": r1((h["quote"] or {}).get("pct"), 2),
+    def portfolio(part: str = "all") -> Any:
+        """What the user owns: every holding with quantity, average price paid, value, today's change, gain, weight, trend and next date; totals; sectors; and what stands out. part: all, stocks or crypto. `beside` sets a holding against the same money in the index on the same days. Money is in each holding's `currency` (a stock's own; for a coin, what the user paid in), `price` in `price_currency`, totals in total.currency. `paid` is what was given for a coin, exactly as written down."""
+        d = L.portfolio.look(part)
+        return {"total": d["total"], "parts": d["parts"], "when": d["when"], "stands_out": [f["text"] for f in d["facts"]], "sectors": [{k: s[k] for k in ("name", "weight")} for s in d["sectors"]], "currencies": d["currencies"], "usd_inr": d["rate"],
+                "holdings": [{k: h[k] for k in ("symbol", "name", "kind", "currency", "quantity", "average", "invested", "value", "weight", "day", "gain", "gain_pct", "dividends", "since", "beside")} | ({"paid": h["paid"]} if "paid" in h else {}) | {"price": (h["quote"] or {}).get("price"), "price_currency": h["quoted"], "today_pct": r1((h["quote"] or {}).get("pct"), 2),
                               "trend": (h["trend"] or {}).get("word"), "next": {k: h["next"][k] for k in ("d", "title")} if h["next"] else None, "exchange_warning": (h["notice"] or {}).get("text")} for h in d["holdings"]],
                 "sold": [{k: x[k] for k in ("symbol", "quantity", "gain", "gain_pct", "last", "currency")} for x in d["sold"][:40]]}
 
     @tool()
     def portfolio_trades(stock: str = "") -> Any:
         """The trades written down for one stock or all of them, newest first, with the number `edit_trade` and `remove_trade` need. date is null when the user only said what they own."""
-        return [{k: t[k] for k in ("n", "symbol", "side", "date", "quantity", "price", "charges", "note", "by", "split")} for t in L.portfolio.trades(stock)[:200]]
+        return [{k: t[k] for k in ("n", "symbol", "side", "date", "quantity", "price", "currency", "charges", "note", "by", "split")} for t in L.portfolio.trades(stock)[:200]]
 
     # ================================================================ reading: one stock
 
@@ -176,7 +176,7 @@ def make(app: FastAPI, full: bool) -> FastMCP:
                 "horizons": [slim_horizon(h) for h in v["horizons"]] if v else [], "past_returns": {k: {"pct": x["pct"], "market": x["bench"], "a_year": x["a_year"]} for k, x in v["past"].items()} if v else {}, "worst_fall_5y": v["worst_fall"] if v else None,
                 "figures": {k: r1(x["value"], 2) for k, x in s["company"]["metrics"].items()}, "figures_basis": s["company"].get("basis"), "business_checks": [{"text": h["text"], "ok": h["ok"], "value": h["value"]} for h in (v or {}).get("health", [])],
                 "news": [slim_news(n) for n in s["news"][:8]], "coming": s["next"][:4], "outside": [{k: x[k] for k in ("name", "week_pct", "usual_pct", "why")} for x in s["ripple"][:4]], "moves_these": s["why_it_matters"][:8],
-                "you_hold": {k: s["holding"][k] for k in ("quantity", "average", "value", "gain", "gain_pct", "since")} if s["holding"] else None,
+                "you_hold": {k: s["holding"][k] for k in ("quantity", "currency", "average", "value", "gain", "gain_pct", "since")} if s["holding"] else None,
                 "evidence": [{k: d[k] for k in ("n", "side", "text", "status", "reading")} for d in s["ducks"]], "peers": [p["symbol"] for p in s["peers"]], "pages": [{"id": p["id"], "title": p["title"], "by": p["by"]} for p in s["pages"]]}
 
     @tool()
@@ -431,16 +431,16 @@ def make(app: FastAPI, full: bool) -> FastMCP:
     # ================================================================ what the user owns
 
     @tool(True)
-    def record_trade(stock: str, side: str, quantity: float, price: float, date: str = "", charges: float = 0, note: str = "") -> Any:
-        """Write down a trade the user already made (it places nothing). side: buy or sell. price per share on that day; date YYYY-MM-DD, today if empty. Only what the user told you or a statement of theirs shows, never a guess."""
-        h = L.portfolio.record(me(), stock, side, quantity, price, date, charges, note)
-        return {k: h.get(k) for k in ("symbol", "quantity", "average", "value", "gain", "gain_pct")}
+    def record_trade(stock: str, side: str, quantity: float, price: float | None = None, date: str = "", charges: float = 0, note: str = "", currency: str = "", total: float | None = None) -> Any:
+        """Write down a trade the user already made (it places nothing). side: buy or sell. price for one share on that day, or `total` for all of them; date YYYY-MM-DD, today if empty. A coin (BTC, ETH, SOL…) also needs `currency`, the money it was paid in: INR, USDT, USD, EUR and others. Example: 0.002 BTC for 15,000 rupees is stock="BTC", quantity=0.002, total=15000, currency="INR". Only what the user told you or a statement of theirs shows, never a guess."""
+        h = L.portfolio.record(me(), stock, side, quantity, price, date, charges, note, currency, total)
+        return {k: h.get(k) for k in ("symbol", "currency", "quantity", "average", "value", "gain", "gain_pct")}
 
     @tool(True)
-    def set_holding(stock: str, quantity: float, average_price: float | None = None, note: str = "") -> Any:
-        """The user owns this many shares at this average price, dates unknown. Replaces everything written down about that stock; quantity 0 takes it off. For a purchase or sale with a date use record_trade."""
-        h = L.portfolio.hold(me(), stock, quantity, average_price, note)
-        return {k: h[k] for k in ("symbol", "quantity", "average", "value", "gain", "gain_pct")} if h else {"removed": stock}
+    def set_holding(stock: str, quantity: float, average_price: float | None = None, note: str = "", currency: str = "", total: float | None = None) -> Any:
+        """The user owns this many shares at this average price (or for this `total` in all), dates unknown. A coin also needs `currency`, the money it was paid in (INR, USDT, USD, EUR…). Replaces everything written down about that stock; quantity 0 takes it off. For a purchase or sale with a date use record_trade."""
+        h = L.portfolio.hold(me(), stock, quantity, average_price, note, currency, total)
+        return {k: h[k] for k in ("symbol", "currency", "quantity", "average", "value", "gain", "gain_pct")} if h else {"removed": stock}
 
     @tool(True)
     def import_holdings(text: str, save: bool = False, replace: bool = False) -> Any:
@@ -449,9 +449,9 @@ def make(app: FastAPI, full: bool) -> FastMCP:
         return {k: d[k] for k in ("kind", "new", "same", "differs", "problems", "saved")} | {"lines": [{k: x[k] for k in ("text", "symbol", "name", "side", "quantity", "price", "date", "state", "note")} for x in d["rows"][:200]]}
 
     @tool(True)
-    def edit_trade(number: int, side: str | None = None, quantity: float | None = None, price: float | None = None, date: str | None = None, charges: float | None = None, note: str | None = None) -> Any:
-        """Correct a trade that was written down wrong. The number comes from portfolio_trades; it gets a new one."""
-        return L.portfolio.edit(me(), number, side=side, quantity=quantity, price=price, date=date, charges=charges, note=note)
+    def edit_trade(number: int, side: str | None = None, quantity: float | None = None, price: float | None = None, date: str | None = None, charges: float | None = None, note: str | None = None, currency: str | None = None, total: float | None = None) -> Any:
+        """Correct a trade that was written down wrong. `total` is the whole sum instead of the price of one; `currency` only for coins. The number comes from portfolio_trades; it gets a new one."""
+        return L.portfolio.edit(me(), number, side=side, quantity=quantity, price=price, date=date, charges=charges, note=note, currency=currency, total=total)
 
     @tool(True)
     def remove_trade(number: int) -> Any:

@@ -442,7 +442,8 @@ class Research(Loft):
         if kind == "provider":
             return {"key": "added a key for", "remove": "forgot the key for", "on": "switched on", "off": "switched off"}[did] + f" {t}"
         if kind in ("trade", "holding"):
-            many = f"{amount(d.get('qty') or 0)} {stock(t)} at {d.get('price') or 0:,.2f}"
+            q, each = d.get("qty") or 0, d.get("price") or 0
+            many = f"{amount(q, True)} {stock(t)} for {q * each:,.2f} {d['cur']}" if d.get("cur") else f"{amount(q)} {stock(t)} at {each:,.2f}"
             return {"trade.add": f"wrote down {'selling' if d.get('side') == 'sell' else 'buying'} {many}", "trade.edit": f"corrected a trade in {stock(t)}", "trade.remove": f"removed a trade in {stock(t)}", "holding.set": f"set the holding to {many}",
                     "holding.remove": f"took {stock(t)} off the portfolio", "holding.import": f"brought {d.get('count')} {'trades' if d.get('kind') == 'trades' else 'holdings'} into the portfolio"}.get(r["action"], r["action"])
         if kind == "feed":

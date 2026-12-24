@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,7 @@ import com.openvibes.tradeloft.data.Holding
 import com.openvibes.tradeloft.data.Instrument
 import com.openvibes.tradeloft.data.OwnBrief
 import com.openvibes.tradeloft.data.OwnHistory
+import com.openvibes.tradeloft.data.OwnTotal
 import com.openvibes.tradeloft.data.Portfolio
 import com.openvibes.tradeloft.data.StockRef
 import com.openvibes.tradeloft.data.Weight
@@ -61,6 +63,7 @@ private const val PROMPT = "Look through my portfolio. For each holding: what ch
 /** What is open over the page. */
 private sealed interface Doing {
     data object Find : Doing
+    data object FindCoin : Doing
     data class Write(val x: Instrument, val kind: String) : Doing
     data object Bring : Doing
     data class Past(val x: Instrument?) : Doing
@@ -72,8 +75,17 @@ private sealed interface Doing {
 /** What is owned: written down by the person or their agents, added up by the server. Nothing here reaches a broker. */
 @Composable
 fun PortfolioScreen(model: Model) {
-    val got = loadKept(model, on = setOf("portfolio", "close")) { it.portfolio() }
-    val history = loadKept(model, on = setOf("portfolio", "close")) { it.portfolioHistory() }
+    var part by remember { mutableStateOf(model.app.store.ownPart.takeIf { p -> Own.parts.any { it.first == p } } ?: "all") }
+    val got = loadKept(model, part, on = setOf("portfolio", "close")) { it.portfolio(part) }
+    val history = loadKept(model, part, on = setOf("portfolio", "close")) { it.portfolioHistory(part) }
+    val turn = { to: String ->
+        part = to
+        model.app.store.ownPart = to
+    }
+    LaunchedEffect(got.value) { // The last coin was taken off while only coins were shown.
+        val has = got.value?.has.orEmpty()
+        if (part != "all" && has.isNotEmpty() && has[part] == 0) turn("all")
+    }
     var doing by remember { mutableStateOf<Doing?>(null) }
     val read = got.value
     val p = read?.let { Own.at(it) { h -> model.quote(h.id, h.quote) } }
@@ -81,7 +93,7 @@ fun PortfolioScreen(model: Model) {
     Column {
         Header("Portfolio") {
             if (p != null) {
-                IconBtn(Icons.Add, "Add a holding", { doing = Doing.Find })
+                IconBtn(Icons.Add, if (part == "crypto") "Add crypto" else "Add a holding", { doing = if (part == "crypto") Doing.FindCoin else Doing.Find })
                 IconBtn(Icons.More, "More", { doing = Doing.More })
             }
         }
@@ -90,7 +102,7 @@ fun PortfolioScreen(model: Model) {
                 CopyLine(got)
                 Waiting(got)
                 if (p != null) {
-                    if (p.holdings.isEmpty() && p.sold.isEmpty()) Start { doing = it } else Body(model, p, history.value) { doing = it }
+                    if (p.holdings.isEmpty() && p.sold.isEmpty()) Start { doing = it } else Body(model, p, part, turn, history.value) { doing = it }
                 }
             }
         }
@@ -99,13 +111,15 @@ fun PortfolioScreen(model: Model) {
     val holdings = p?.holdings.orEmpty()
     when (val now = doing) {
         null -> {}
-        Doing.Find -> StockPicker(model, "Which stock or fund?", close) { x -> doing = Doing.Write(x, if (holdings.any { it.id == x.id }) "buy" else "have") }
+        Doing.FindCoin -> CoinPicker(model, close) { x -> doing = Doing.Write(x, if (holdings.any { it.id == x.id }) "buy" else "have") }
+        Doing.Find -> StockPicker(model, "Which stock, fund or coin?", close) { x -> doing = Doing.Write(x, if (holdings.any { it.id == x.id }) "buy" else "have") }
         is Doing.Write -> OwnSheet(model, now.x, holdings.firstOrNull { it.id == now.x.id }, now.kind, close)
         Doing.Bring -> BringSheet(model, close)
         is Doing.Past -> TradesSheet(model, now.x, close)
         is Doing.Watch -> WatchSheet(model, emptyList(), owned = true, start = now.kind, prompt = if (now.kind == "agent") PROMPT else "", every = if (now.kind == "agent") 10080 else null, close = close)
         is Doing.About -> HoldingMenu(model, now.h, close) { doing = it }
         Doing.More -> Sheet("Portfolio", close) {
+            val stocks = holdings.filter { !it.coin }
             Column {
                 MenuRow("Bring in a broker's file") { doing = Doing.Bring }
                 if (holdings.isNotEmpty() || p?.sold?.isNotEmpty() == true) MenuRow("All trades") { doing = Doing.Past(null) }
@@ -113,10 +127,10 @@ fun PortfolioScreen(model: Model) {
                     MenuRow("Have an agent look every week") { doing = Doing.Watch("agent") }
                     MenuRow("Watch everything I own") { doing = Doing.Watch("trend") }
                 }
-                if (holdings.size > 1) {
+                if (stocks.size > 1) {
                     MenuRow("Compare the largest") {
                         close()
-                        model.open(Place.Compare(Own.sorted(holdings, "size").take(MOST_COMPARED).map { it.id }))
+                        model.open(Place.Compare(Own.sorted(stocks, "size").take(MOST_COMPARED).map { it.id }))
                     }
                 }
             }
@@ -130,6 +144,7 @@ private fun ColumnScope.Start(open: (Doing) -> Unit) {
         "Write down what you own",
         "Tradeloft then follows every one of them, adds up what they are worth, and sets them against the same money in NIFTY.",
     ) { Btn("Add a holding", { open(Doing.Find) }, look = Look.Main) }
+    Btn("Add crypto", { open(Doing.FindCoin) }, Modifier.fillMaxWidth().padding(bottom = 8.dp))
     Btn("Bring in a broker's file", { open(Doing.Bring) }, Modifier.fillMaxWidth())
     Hint("Or tell an agent that has your key: “I own 25 HAL at 4,200. Put it in Tradeloft.”", Modifier.padding(top = 14.dp))
     Hint("It stays on your server. Tradeloft keeps the record; it can't place an order.", Modifier.padding(top = 10.dp))
@@ -143,7 +158,7 @@ private fun HoldingMenu(model: Model, h: Holding, close: () -> Unit, open: (Doin
             MenuRow("I bought more") { open(Doing.Write(x, "buy")) }
             MenuRow("I sold some") { open(Doing.Write(x, "sell")) }
             MenuRow("Its trades") { open(Doing.Past(x)) }
-            MenuRow("Correct shares and average") { open(Doing.Write(x, "have")) }
+            MenuRow(if (h.coin) "Correct amount and cost" else "Correct shares and average") { open(Doing.Write(x, "have")) }
             MenuRow("Ask an agent about it") { close(); model.open(Place.Ask(listOf(StockRef(h.id, h.symbol, h.name)))) }
             MenuRow("Take it off", look = Look.Danger) {
                 close()
@@ -154,8 +169,10 @@ private fun HoldingMenu(model: Model, h: Holding, close: () -> Unit, open: (Doin
 }
 
 @Composable
-private fun ColumnScope.Body(model: Model, p: Portfolio, history: OwnHistory?, open: (Doing) -> Unit) {
+private fun ColumnScope.Body(model: Model, p: Portfolio, part: String, turn: (String) -> Unit, history: OwnHistory?, open: (Doing) -> Unit) {
     val t = p.total
+    val crypto = part == "crypto"
+    if (Own.parts.drop(1).all { (p.has[it.first] ?: 0) > 0 }) Segmented(Own.parts, part, turn, Modifier.fillMaxWidth().padding(bottom = 14.dp))
     Text(Money.money(t.value, t.currency, 0), style = Type.bigPrice, modifier = Modifier.semantics { contentDescription = "Worth ${Money.money(t.value, t.currency, 0)}" })
     if (t.day != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,9 +180,10 @@ private fun ColumnScope.Body(model: Model, p: Portfolio, history: OwnHistory?, o
             Hint(p.`when`, Modifier.padding(start = 8.dp))
         }
     }
-    Hint(listOfNotNull(Words.plural(p.holdings.size, "holding"), p.rate?.let { "dollars at ${Money.money(it, "INR")}" }, "only on your server").joinToString(", "), Modifier.padding(top = 2.dp))
+    Hint(listOfNotNull(Words.plural(p.holdings.size, if (crypto) "coin" else "holding"), p.rate?.let { "dollars at ${Money.money(it, "INR")}" }, "only on your server").joinToString(", "), Modifier.padding(top = 2.dp))
     FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Btn("Add a holding", { open(Doing.Find) }, look = Look.Main)
+        if (!crypto) Btn("Add a holding", { open(Doing.Find) }, look = Look.Main)
+        Btn("Add crypto", { open(Doing.FindCoin) }, look = if (crypto) Look.Main else Look.Plain)
         Btn("Ask an agent", { model.open(Place.Ask(Own.sorted(p.holdings, "size").take(40).map { StockRef(it.id, it.symbol, it.name) }, PROMPT)) })
     }
     Fact("You paid", Money.money(t.invested, t.currency, 0))
@@ -186,39 +204,58 @@ private fun ColumnScope.Body(model: Model, p: Portfolio, history: OwnHistory?, o
 
     if (p.holdings.isNotEmpty()) {
         var sort by remember { mutableStateOf(model.app.store.ownSort) }
-        SectionTitle("Holdings")
+        // The order is the one that was read: rows don't change places while someone reads them.
+        val order = remember(p.holdings.map { it.id }, sort) { Own.sorted(p.holdings, sort).map { it.id } }
+        val (coins, stocks) = order.mapNotNull { id -> p.holdings.firstOrNull { it.id == id } }.partition { it.coin }
+        val rows = @Composable { some: List<Holding> -> some.forEach { h -> HoldingRow(model, h) { open(Doing.About(h)) } } }
+        SectionTitle(if (stocks.isEmpty()) "Crypto" else if (coins.isEmpty()) "Holdings" else "Stocks and funds")
         Choice("Sort", Own.sorts, sort, {
             sort = it
             model.app.store.ownSort = it
         }, Modifier.padding(bottom = 6.dp))
-        // The order is the one that was read: rows don't change places while someone reads them.
-        val order = remember(p.holdings.map { it.id }, sort) { Own.sorted(p.holdings, sort).map { it.id } }
-        order.forEach { id -> p.holdings.firstOrNull { it.id == id }?.let { h -> HoldingRow(model, h) { open(Doing.About(h)) } } }
+        p.parts["stocks"]?.let { PartLine(it) }
+        rows(stocks)
+        if (coins.isNotEmpty()) {
+            if (stocks.isNotEmpty()) SectionTitle("Crypto")
+            p.parts["crypto"]?.let { PartLine(it) }
+            rows(coins)
+            Hint("Coins are priced in dollars on world markets and turned into your currency at today's rate, so your exchange may show a little more or less.", Modifier.padding(top = 10.dp))
+        }
     }
 
-    if (p.sectors.size > 1 || p.currencies.size > 1) {
+    if (!crypto && (p.sectors.size > 1 || p.currencies.size > 1)) {
         SectionTitle("By sector")
         Weights(p.sectors)
         if (p.currencies.size > 1) {
-            Hint(p.currencies.joinToString(", ") { "${Money.num(it.weight, 0)}% in ${if (it.currency == "USD") "dollars" else "rupees"}" }, Modifier.padding(top = 8.dp))
+            Hint(p.currencies.joinToString(", ") { "${Money.num(it.weight, 0)}% in ${when (it.currency) { "USD" -> "dollars"; "INR" -> "rupees"; else -> it.currency }}" }, Modifier.padding(top = 8.dp))
         }
     }
 
     if (p.sold.isNotEmpty()) {
         SectionTitle("What you sold")
         p.sold.forEach { s ->
-            OpenRow(s.symbol.ifBlank { s.name }, "${Own.count(s.quantity)}${if (s.all) "" else " of them"}, last on ${Times.day(s.last)}", { model.open(Place.Stock(s.id)) }) {
+            val coin = s.kind == "crypto"
+            OpenRow(if (coin) s.name else s.symbol.ifBlank { s.name }, "${Own.count(s.quantity, s.kind)}${if (coin) " ${s.symbol}" else if (s.all) "" else " of them"}, last on ${Times.day(s.last)}", { model.open(Place.Stock(s.id)) }) {
                 Text(Own.gain(s.gain, s.gainPct, s.currency), style = Type.label, color = Loft.way(s.gain, 0.5), modifier = Modifier.padding(start = 10.dp))
             }
             Line()
         }
     }
 
-    val news = load(model, on = setOf("news", "portfolio")) { it.newsOnWhatIsOwned() }
+    val news = load(model, part, on = setOf("news", "portfolio")) { it.newsOnWhatIsOwned(part) }
     val stories = news.value.orEmpty()
     if (stories.isNotEmpty()) {
         SectionTitle("News on what you own")
         stories.forEach { StoryRow(model, it) }
+    }
+}
+
+/** What one part comes to, when both are shown. */
+@Composable
+private fun PartLine(t: OwnTotal) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(Own.sumOf(t.value, t.currency), style = Type.strong)
+        Text(Own.gain(t.gain, t.gainPct, t.currency), style = Type.label, color = Loft.way(t.gain, Own.none(t.currency)), modifier = Modifier.padding(start = 10.dp))
     }
 }
 
@@ -239,12 +276,12 @@ private fun HoldingRow(model: Model, h: Holding, more: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(Words.label(x), style = Type.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Hint("${Own.count(h.quantity)} at ${Money.price(h.average, h.currency)}")
+            Hint(if (h.coin) "${Own.coins(h.quantity)} ${h.symbol} for ${Own.given(h.paid)}" else "${Own.count(h.quantity)} at ${Money.price(h.average, h.currency)}")
             h.trend?.takeIf { it.state != "none" }?.let { TrendWord(it.state, it.word, modifier = Modifier.padding(top = 4.dp)) }
         }
         Column(Modifier.padding(start = 10.dp), horizontalAlignment = Alignment.End) {
-            Text(if (h.value == null) "no price yet" else Money.money(h.value, h.currency, 0), style = Type.price)
-            Text(Own.gain(h.gain, h.gainPct, h.currency), style = Type.label, color = Loft.way(h.gain, 0.5))
+            Text(if (h.value == null) "no price yet" else Own.sumOf(h.value, h.currency), style = Type.price)
+            Text(Own.gain(h.gain, h.gainPct, h.currency), style = Type.label, color = Loft.way(h.gain, Own.none(h.currency)))
             Change(h.quote?.pct, Type.small, after = " today")
         }
         IconBtn(Icons.More, "Change ${Words.label(x)}", more, Loft.quiet)
@@ -351,15 +388,15 @@ fun HoldingPart(model: Model, h: Holding, open: (String) -> Unit) {
     Panel(Modifier.padding(top = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("You own ${Own.count(h.quantity)}", style = Type.name)
-                Hint("at ${Money.price(h.average, h.currency)} on average" + (h.since?.let { ", since ${Times.day(it)}" } ?: ""))
+                Text("You own ${Own.count(h.quantity, h.kind)}${if (h.coin) " ${h.symbol}" else ""}", style = Type.name)
+                Hint((if (h.coin) "for ${Own.given(h.paid)}" else "at ${Money.price(h.average, h.currency)} on average") + (h.since?.let { ", since ${Times.day(it)}" } ?: ""))
             }
             val price = quote?.price
-            val worth = if (price != null) price * h.quantity else h.value
+            val worth = if (price != null) price * h.fx * h.quantity else h.value
             val gain = worth?.minus(h.invested)
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 10.dp)) {
-                Text(Money.money(worth, h.currency, 0), style = Type.price)
-                Text(Own.gain(gain, if (gain != null && h.invested > 0) gain / h.invested * 100 else h.gainPct, h.currency), style = Type.label, color = Loft.way(gain, 0.5))
+                Text(Own.sumOf(worth, h.currency), style = Type.price)
+                Text(Own.gain(gain, if (gain != null && h.invested > 0) gain / h.invested * 100 else h.gainPct, h.currency), style = Type.label, color = Loft.way(gain, Own.none(h.currency)))
             }
         }
         h.beside?.let { Hint("The same money in ${it.market} since ${Times.day(it.since)}: ${Money.pct(it.marketPct)}", Modifier.padding(top = 6.dp)) }

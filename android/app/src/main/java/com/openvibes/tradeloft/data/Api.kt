@@ -95,10 +95,23 @@ class Api(val base: String, private val token: String?, private val cache: Cache
     suspend fun keepComparison(n: Int) { post<JsonObject>("/comparisons/$n/keep") }
 
     // ---- the portfolio
-    fun portfolio(): Flow<Kept<Portfolio>> = keep("/portfolio")
-    fun portfolioHistory(): Flow<Kept<OwnHistory>> = keep("/portfolio/history")
+    fun portfolio(part: String): Flow<Kept<Portfolio>> = keep("/portfolio?part=$part")
+    fun portfolioHistory(part: String): Flow<Kept<OwnHistory>> = keep("/portfolio/history?part=$part")
     suspend fun trades(stock: String = ""): List<Trade> = get<Trades>("/portfolio/trades" + if (stock.isBlank()) "" else "?stock=${enc(stock)}").trades
-    suspend fun newsOnWhatIsOwned(): List<Story> = get<Stories>("/news?about=portfolio&limit=8").news
+    suspend fun newsOnWhatIsOwned(part: String): List<Story> = get<Stories>("/news?about=portfolio:$part&limit=8").news
+
+    // ---- coins: paid in one currency, priced in another
+    suspend fun coins(text: String): Coins = get("/coins?q=${enc(text)}")
+    suspend fun coinPrice(id: String, currency: String): CoinPrice = get("/coins/${enc(id)}?currency=$currency")
+
+    /** Owned already when [side] is null, else a trade on [date]. [total] is all that was paid or got. */
+    suspend fun coin(id: String, side: String?, quantity: Double, total: Double, currency: String, date: String, note: String) {
+        val body = buildJsonObject {
+            put("stock", id); put("quantity", quantity); put("total", total); put("currency", currency); put("note", note)
+            if (side != null) { put("side", side); put("date", date) }
+        }
+        if (side == null) send<JsonObject>("PUT", "/portfolio/holdings", body) else send<JsonObject>("POST", "/portfolio/trades", body)
+    }
 
     /** What is owned now, in place of what was written down before. */
     suspend fun own(stock: String, quantity: Double, average: Double, note: String) {

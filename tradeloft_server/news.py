@@ -44,7 +44,8 @@ DOWN = re.compile(r"\b(falls?|fell|drop(?:s|ped)?|slump\w*|plung\w+|sinks?|crash
 DRIVER_WORDS = {"DRV:BRENT": r"\bcrude\b|\bbrent\b|oil price|\bopec\b", "DRV:GOLD": r"\bgold\b(?! ?loan)", "DRV:SILVER": r"\bsilver\b", "DRV:COPPER": r"\bcopper\b", "DRV:ALUMINIUM": r"alumin(?:i)?um",
                 "DRV:IRONORE": r"iron ore", "DRV:NATGAS": r"natural gas|\blng\b", "DRV:PALMOIL": r"palm oil|edible oil", "DRV:SUGAR": r"\bsugar\b", "DRV:COTTON": r"\bcotton\b", "DRV:STEEL": r"\bsteel (?:price|demand|import)",
                 "DRV:USDINR": r"\brupee\b", "DRV:DXY": r"dollar index", "DRV:US10Y": r"treasury yield|us yields|10-year yield", "IDX:SOX": r"semiconductor|chipmaker|\bchips?\b", "IDX:SP500": r"wall street|s&p 500|dow jones", "IDX:NASDAQ": r"\bnasdaq\b",
-                "IDX:SHANGHAI": r"\bchina\b|chinese (?:economy|stimulus|demand)", "IDX:NIFTY50": r"\bnifty\b|\bsensex\b|dalal street"}
+                "IDX:SHANGHAI": r"\bchina\b|chinese (?:economy|stimulus|demand)", "IDX:NIFTY50": r"\bnifty\b|\bsensex\b|dalal street",
+                "DRV:BITCOIN": r"\bbitcoins?\b|\bbtc\b", "COIN:ETH": r"\bethereum\b|\bether\b", "COIN:SOL": r"\bsolana\b", "COIN:XRP": r"\bxrp\b", "COIN:DOGE": r"\bdogecoin\b"}
 DRIVER_RE = {k: re.compile(v, re.I) for k, v in DRIVER_WORDS.items()}
 SECTOR_WORDS = {"Information Technology": r"\bit (?:stocks|sector|services|companies|firms)|tech services", "Financial Services": r"\bbanks?\b|\bnbfcs?\b|lender", "Healthcare": r"pharma|drugmaker|hospital",
                 "Automobile and Auto Components": r"automaker|auto (?:sales|stocks|sector)|\bevs?\b|two-wheeler", "Metals & Mining": r"\bmetals?\b|steelmaker|mining", "Realty": r"real estate|realty|housing sales",
@@ -278,9 +279,9 @@ class News:
     def read_about(self, id_: str) -> int:
         """News on one followed stock: Google News, plus Finnhub or Marketaux when there is a key."""
         r, n = self.m.get(id_), 0
-        known = id_ in self._index()[1].values()        # then a story has to name it in the headline
-        name = re.sub(r"\b(Limited|Ltd\.?|Inc\.?)\b", "", r["name"]).replace("(US listing)", "").strip()
-        jobs: list[Any] = [lambda: google_news(self.net, f'"{name}"' + ("" if r["market"] == "IN" else " stock"), 3)]
+        known = id_ in self._index()[1].values() or id_ in DRIVER_RE        # then a story has to name it in the headline
+        name = re.sub(r"\b(Limited|Ltd\.?|Inc\.?)\b", "", r["name"]).split(" (")[0].strip()
+        jobs: list[Any] = [lambda: google_news(self.net, f'"{name}"' + ("" if r["market"] == "IN" else " crypto" if r["kind"] == "crypto" else " stock"), 3)]
         if r["market"] == "US" and self.m.key("finnhub"):
             jobs.append(lambda: keyed.finnhub_news(self.net, self.m.key("finnhub"), r["symbol"]))
         elif self.m.key("marketaux"):
@@ -359,7 +360,7 @@ class News:
             elif t != r["title"]:
                 self.db.x("UPDATE news SET title=? WHERE n=?", (t, r["n"]))
         rows = self.db.q("""SELECT DISTINCT n.* FROM news n JOIN news_links l ON l.n=n.n WHERE n.read_by='rules' AND n.same_as IS NULL AND n.at>?
-          AND (l.target IN (SELECT id FROM list_items UNION SELECT id FROM trades WHERE trashed_at IS NULL) OR l.target LIKE 'DRV:%' OR (l.target='IDX:NIFTY50' AND n.event<>'')) ORDER BY n.at DESC LIMIT ?""", (time.time() - 2 * 86400, limit))
+          AND (l.target IN (SELECT id FROM list_items UNION SELECT id FROM trades WHERE trashed_at IS NULL) OR (l.target LIKE 'DRV:%' AND l.target<>'DRV:BITCOIN') OR (l.target='IDX:NIFTY50' AND n.event<>'')) ORDER BY n.at DESC LIMIT ?""", (time.time() - 2 * 86400, limit))
         done = 0
         for r in rows:
             if not self.read_one(r):

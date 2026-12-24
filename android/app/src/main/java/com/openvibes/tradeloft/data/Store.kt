@@ -52,6 +52,16 @@ class Store(context: Context) {
         get() = prefs.getString("own_sort", "size").orEmpty()
         set(value) = prefs.edit { putString("own_sort", value) }
 
+    /** all, stocks or crypto. */
+    var ownPart: String
+        get() = prefs.getString("own_part", "all").orEmpty()
+        set(value) = prefs.edit { putString("own_part", value) }
+
+    /** What the last coin was paid with. */
+    var coinCurrency: String
+        get() = prefs.getString("coin_currency", "INR").orEmpty()
+        set(value) = prefs.edit { putString("coin_currency", value) }
+
     var ownSpan: String
         get() = prefs.getString("own_span", "All").orEmpty()
         set(value) = prefs.edit { putString("own_span", value) }

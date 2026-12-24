@@ -150,7 +150,7 @@ private fun Actions(model: Model, s: StockPage, own: () -> Unit) {
         Btn("Ask an agent", { model.open(Place.Ask(listOf(StockRef(x.id, x.symbol, x.name)))) }, look = Look.Main)
         Btn("Watch this", { watching = true })
         Btn("Compare with", { comparing = true })
-        if (s.holding == null && (x.kind == "stock" || x.kind == "etf")) Btn("I own this", own)
+        if (s.holding == null && x.kind in setOf("stock", "etf", "crypto")) Btn("I own this", own)
     }
     if (watching) WatchSheet(model, listOf(StockRef(x.id, x.symbol, x.name))) { watching = false }
     if (comparing) StockPicker(model, "Compare ${Words.label(x)} with", { comparing = false }) { if (it.id != x.id) model.open(Place.Compare(listOf(x.id, it.id))) }

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tradeloft"
-version = "0.2.0"
+version = "0.3.0"
 description = "Tradeloft: research stocks with your agents, on your own server. India first, with the US and commodities that move it."
 readme = "README.md"
 license = { text = "MIT" }

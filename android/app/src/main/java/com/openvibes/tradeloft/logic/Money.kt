@@ -3,6 +3,8 @@ package com.openvibes.tradeloft.logic
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.log10
 
 /** Prices, sums and percentages in words. A missing number is a dash. */
 object Money {
@@ -30,6 +32,8 @@ object Money {
     private fun sign(currency: String) = when (currency) {
         "INR" -> "₹"
         "USD" -> "$"
+        "EUR" -> "€"
+        "GBP" -> "£"
         "" -> ""
         else -> "$currency "
     }
@@ -40,10 +44,11 @@ object Money {
         return if (text.startsWith(MINUS)) MINUS + sign(currency) + text.drop(1) else sign(currency) + text
     }
 
-    /** An index has points, not a currency; a rate is a percentage. From one lakh up the paise are noise. */
+    /** An index has points, not a currency; a rate is a percentage. From one lakh up the paise are noise, and a coin can cost 0.0000032. */
     fun price(v: Double?, currency: String, kind: String = "stock"): String {
         if (v == null || !v.isFinite()) return NONE
-        val decimals = if (abs(v) >= 100_000) 0 else 2
+        val size = abs(v)
+        val decimals = if (size >= 100_000) 0 else if (size > 0 && size < if (kind == "crypto") 1.0 else 0.1) (3 - floor(log10(size)).toInt()).coerceAtMost(12) else 2
         return when (kind) {
             "index" -> num(v, decimals, currency != "USD")
             "rate" -> num(v, 2) + "%"

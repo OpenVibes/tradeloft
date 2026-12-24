@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.openvibes.tradeloft.data.Holding
 import com.openvibes.tradeloft.data.Instrument
+import com.openvibes.tradeloft.data.Paid
 import com.openvibes.tradeloft.data.ReadIn
 import com.openvibes.tradeloft.data.ReadLine
 import com.openvibes.tradeloft.data.Trade
@@ -63,7 +65,7 @@ private const val DAY = 86_400_000L
 
 /** A day up to today, chosen from a calendar. Null is a day nobody remembers. */
 @Composable
-private fun DayField(label: String, day: LocalDate?, onChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+internal fun DayField(label: String, day: LocalDate?, onChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     val shown = day?.let { Times.dayWithYear(it.toString()) } ?: "Not known"
     Column(modifier.fillMaxWidth()) {
@@ -103,15 +105,16 @@ private fun DayField(label: String, day: LocalDate?, onChange: (LocalDate) -> Un
 
 /** Two short fields side by side, so that the button stays above the keyboard. */
 @Composable
-private fun Pair(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
+internal fun Pair(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 
-private fun plain(n: Double?): String = n?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty()
+internal fun plain(n: Double?): String = n?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty()
 
-private val kinds = listOf("have" to "Own it already", "buy" to "Bought", "sell" to "Sold")
+internal val kinds = listOf("have" to "Own it already", "buy" to "Bought", "sell" to "Sold")
 
 /** Writes down a holding or a trade. [has] is what is owned of it now. */
 @Composable
 fun OwnSheet(model: Model, x: Instrument, has: Holding?, start: String, close: () -> Unit) {
+    if (x.kind == "crypto") return CoinSheet(model, x, has, start, close)
     var kind by rememberSaveable { mutableStateOf(start) }
     var quantity by rememberSaveable { mutableStateOf("") }
     var price by rememberSaveable { mutableStateOf("") }
@@ -154,11 +157,11 @@ fun TradesSheet(model: Model, x: Instrument?, close: () -> Unit) {
         Waiting(got)
         val all = got.value
         if (all?.isEmpty() == true) Hint("None written down.")
-        Column {
+        Column(Modifier.heightIn(min = 260.dp)) { // The sheet doesn't grow when the list arrives.
             all.orEmpty().forEach { t ->
                 val what = if (t.side == "sell") "Sold" else if (t.date != null) "Bought" else "Owned"
                 OpenRow(
-                    "${if (x == null) "${t.symbol}: " else ""}$what ${Own.count(t.quantity)} at ${Money.price(t.price, t.currency)}",
+                    "${if (x == null) "${t.symbol}: " else ""}$what " + if (t.kind == "crypto") "${Own.coins(t.quantity)} for ${Own.given(listOf(Paid(t.currency, t.total)))}" else "${Own.count(t.quantity)} at ${Money.price(t.price, t.currency)}",
                     listOfNotNull(
                         t.date?.let { Times.dayWithYear(it) } ?: "date not known",
                         if (t.split != 1.0) "now ${Own.count(t.quantity * t.split)} shares" else null,
@@ -175,6 +178,7 @@ fun TradesSheet(model: Model, x: Instrument?, close: () -> Unit) {
 
 @Composable
 private fun FixTrade(model: Model, t: Trade, leave: () -> Unit, close: () -> Unit) {
+    if (t.kind == "crypto") return FixCoin(model, t, leave, close)
     var quantity by rememberSaveable(t.n) { mutableStateOf(plain(t.quantity)) }
     var price by rememberSaveable(t.n) { mutableStateOf(plain(t.price)) }
     var charges by rememberSaveable(t.n) { mutableStateOf(if (t.charges > 0) plain(t.charges) else "") }

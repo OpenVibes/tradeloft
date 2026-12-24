@@ -18,7 +18,12 @@ class MoneyTest {
     @Test fun `dollars by thousands`() {
         assertEquals("$123,456.70", Money.money(123456.7, "USD"))
         assertEquals("$189.05", Money.price(189.05, "USD"))
-        assertEquals("EUR 1,234.50", Money.money(1234.5, "EUR"))
+        assertEquals("₹0.0003021", Money.price(0.00030214, "INR"))
+        assertEquals("$0.000003260", Money.price(3.26e-6, "USD"))
+        assertEquals("€12.00", Money.price(12.0, "EUR"))
+        assertEquals("USDT 0.1910", Money.price(0.191, "USDT", "crypto"))
+        assertEquals("₹0.85", Money.price(0.85, "INR"))
+        assertEquals("€1,234.50", Money.money(1234.5, "EUR"))
     }
 
     @Test fun `an index has points and a rate is a percentage`() {

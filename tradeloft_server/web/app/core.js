@@ -64,7 +64,8 @@ export const fields = (f) => Object.fromEntries([...new FormData(f)].map(([k, v]
 export function say(text, kind = "", undo) {
   const t = node(html`<div class="toast ${kind}"><span>${text}</span>${undo ? html`<button class="link">Undo</button>` : ""}</div>`);
   if (undo) $("button", t).onclick = async () => { t.remove(); await undo(); };
-  $("#toasts").append(t);
+  const box = $("#toasts"); box.append(t);
+  if (box.showPopover) { if (box.matches(":popover-open")) box.hidePopover(); box.showPopover(); }      // above an open dialog, not dimmed behind it
   setTimeout(() => { t.classList.add("bye"); setTimeout(() => t.remove(), 260); }, undo ? 8000 : 4200);
 }
 /** Say what happened, with an Undo that takes back the newest change of ours. */
@@ -75,13 +76,13 @@ export async function done(text, then) {
 
 // ---------------------------------------------------------------- numbers and words
 
-const SIGN = { INR: "₹", USD: "$" };
+const SIGN = { INR: "₹", USD: "$", EUR: "€", GBP: "£" };
 export const num = (v, d = 1) => v == null || !isFinite(v) ? "–" : v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
 export function money(v, cur = "INR", o = {}) {
   if (v == null) return "–";
-  const d = o.d ?? (Math.abs(v) < 5 ? 3 : Math.abs(v) >= 100000 ? 0 : 2);
+  const a = Math.abs(v), d = o.d ?? (a && a < 0.01 ? Math.min(12, 3 - Math.floor(Math.log10(a))) : a < 5 ? 3 : a >= 100000 ? 0 : 2);      // a coin can cost 0.0000032
   const s = Math.abs(v).toLocaleString(cur === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-  return (v < 0 ? "−" : "") + (o.bare ? "" : SIGN[cur] || "") + s;
+  return (v < 0 ? "−" : "") + (o.bare ? "" : SIGN[cur] ?? (cur ? `${cur} ` : "")) + s;
 }
 /** A price as its own kind of thing is written: an index has no currency sign. */
 export const price = (v, x) => money(v, x?.currency, { bare: x?.kind === "index" || x?.kind === "rate" });
@@ -114,7 +115,7 @@ export const label = (x) => x.market === "WORLD" || x.kind !== "stock" && x.kind
 
 // ---------------------------------------------------------------- live prices: anything with data-q="<id>" stays current
 
-export const P = (id, q, x) => html`<span class="n" data-q="${id}" data-f="price" data-cur="${x?.currency || ""}" data-kind="${x?.kind || ""}">${price(q?.price, x)}</span>`;
+export const P = (id, q, x) => html`<span class="n" data-q="${id}" data-f="price" data-cur="${x?.currency || ""}" data-kind="${x?.kind || ""}" data-by="${x?.by || 1}">${price(q && q.price * (x?.by || 1), x)}</span>`;
 export const C = (id, q, d = 1) => html`<span class="n ${way(q?.pct)}" data-q="${id}" data-f="pct" data-d="${d}">${pct(q?.pct, d)}</span>`;
 let want = new Set(), timer = 0;
 export function touchPrices(ids) {
@@ -129,7 +130,7 @@ export function touchPrices(ids) {
 }
 export function paint(quotes) {
   for (const [id, q] of Object.entries(quotes)) for (const e of $$(`[data-q="${CSS.escape(id)}"]`)) {
-    const now = e.dataset.f === "pct" ? pct(q.pct, +e.dataset.d) : price(q.price, { currency: e.dataset.cur, kind: e.dataset.kind });
+    const now = e.dataset.f === "pct" ? pct(q.pct, +e.dataset.d) : price(q.price * (+e.dataset.by || 1), { currency: e.dataset.cur, kind: e.dataset.kind });
     if (now === e.textContent) continue;
     const was = parseFloat(e.dataset.v || "NaN");
     e.textContent = now;
@@ -189,21 +190,25 @@ export const tint = (name, a = 1) => {
 
 /** Turn a text box into a stock finder; pick(instrument) is called with the choice. */
 export function finder(input, pick, o = {}) {
-  let box, items = [], at = 0, t, seq = 0;
+  let box, items = [], at = 0, t, seq = 0, busy = false, eager = false;
   input.setAttribute("autocomplete", "off"); input.setAttribute("role", "combobox"); input.setAttribute("aria-expanded", "false");
   const shut = () => { box?.remove(); box = null; input.setAttribute("aria-expanded", "false"); };
   const draw = () => {
     if (!box) { box = node(`<ul class="found" role="listbox"></ul>`); (input.closest(".finder") || input.parentNode).append(box); box.onmousedown = (e) => { e.preventDefault(); const li = e.target.closest("li"); if (li) choose(+li.dataset.i); }; }
-    show(box, items.length ? items.map((x, i) => String(html`<li role="option" data-i="${i}" aria-selected="${i === at}"><b>${label(x)}</b><span>${x.name}</span><i>${{ IN: "India", US: "US", WORLD: "World" }[x.market]}</i></li>`)).join("") : `<li class="none">No match. Try the company's name.</li>`);
+    show(box, items.length ? items.map((x, i) => String(html`<li role="option" data-i="${i}" aria-selected="${i === at}"><b>${label(x)}</b><span>${x.kind === "crypto" ? x.symbol : x.name}</span><i>${x.kind === "crypto" ? "Crypto" : { IN: "India", US: "US", WORLD: "World" }[x.market]}</i></li>`)).join("") : String(html`<li class="none">${o.none || "No match. Try the company's name."}</li>`));
     input.setAttribute("aria-expanded", "true");
   };
   const choose = (i) => { const x = items[i]; if (!x) return; shut(); input.value = o.keep ? label(x) : ""; pick(x); };
-  input.addEventListener("input", () => {
-    clearTimeout(t); const q = input.value.trim(), me = ++seq;
-    if (!q) return shut();
-    t = setTimeout(async () => { const r = await api(`/search?q=${encodeURIComponent(q)}`).catch(() => null); if (me !== seq || !r) return; items = r.stocks.slice(0, 7); at = 0; draw(); }, 130);
-  });
+  const look = () => {
+    clearTimeout(t); const q = input.value.trim(), me = ++seq; eager = false; busy = false;
+    if (!q && !o.find) return shut();
+    busy = true;
+    t = setTimeout(async () => { const r = await (o.find ? o.find(q) : api(`/search?q=${encodeURIComponent(q)}`).then((x) => x.stocks)).catch(() => null); if (me !== seq) return; busy = false; if (!r) return; items = r.slice(0, 7); at = 0; draw(); if (eager) choose(0); }, q ? 130 : 0);
+  };
+  input.addEventListener("input", look);
+  if (o.find) { input.addEventListener("focus", () => input.value.trim() || look()); if (document.activeElement === input) look(); }
   input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && busy) { e.preventDefault(); eager = true; return; }      // typed faster than the answer: take the first of the new list, not of the old one
     if (!box) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % Math.max(1, items.length); draw(); }
     else if (e.key === "Enter") { e.preventDefault(); choose(at); }

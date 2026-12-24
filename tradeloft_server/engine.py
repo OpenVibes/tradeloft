@@ -8,7 +8,7 @@ import asyncio
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from .agents import Agents
@@ -79,12 +79,13 @@ class Engine:
         """Everything followed, once a minute while its market trades; the rest of the tape every five minutes."""
         ids = self.loft.followed()
         names = self.m.names(ids)
-        live = [i for i in ids if self.m.is_open(names[i]["market"])]
+        live = [i for i in ids if self.m.live(names[i])]
         t = time.time()
         slow = t - (self.db.meta("tape_at") or 0) > 290
         if slow:
-            nm = self.m.names(CORE)
-            live += [i for i in CORE if self.m.is_open(nm[i]["market"]) or not self.m.quote(i)]
+            core = CORE + self.loft.portfolio.rates()
+            nm = self.m.names(core)
+            live += [i for i in core if self.m.live(nm[i]) or not self.m.quote(i)]
             live += [i for i in ids if not self.db.val("SELECT 1 FROM quotes WHERE id=?", (i,))]
             self.db.set_meta("tape_at", t)
         live = list(dict.fromkeys(live))
@@ -120,7 +121,7 @@ class Engine:
     def stories(self) -> int:
         """One followed stock a minute, the one not looked at for longest, each at most every 40 minutes."""
         nm = self.m.names(self.loft.followed())
-        ids = sorted((i for i, r in nm.items() if r["kind"] == "stock"), key=lambda i: self.db.meta(f"about:{i}") or 0)
+        ids = sorted((i for i, r in nm.items() if r["kind"] in ("stock", "crypto")), key=lambda i: self.db.meta(f"about:{i}") or 0)
         return self.news.read_about(ids[0]) if ids and time.time() - (self.db.meta(f"about:{ids[0]}") or 0) > 2400 else 0
 
     def read(self) -> int:
@@ -147,6 +148,7 @@ class Engine:
             fresh = [i for i in followed if not self.db.val("SELECT 1 FROM trends WHERE id=?", (i,))]
             for i in fresh[:10]:
                 self.loft.trend(i)
+            self.coins(followed)
             if (self.db.meta("scan_d") or "") < day and time.time() - (self.db.meta("scan_at") or 0) > 3 * 3600:
                 return self._scan(day)
             if (self.db.meta("chosen") or "") < day:       # the scan is there, but something stopped the step after it
@@ -181,6 +183,16 @@ class Engine:
         self.db.set_meta("closed", day)
         self.loft.bus.publish({"kind": "close", "d": day})
         return {"added": n} | self._scan(day)
+
+    def coins(self, followed: list[str]) -> None:
+        """Coins have a close every day, weekends too: read their trend again once that day is in."""
+        day = (utc(time.time()).date() - timedelta(days=1)).isoformat()
+        for r in self.m.names(followed).values():
+            if r["kind"] == "crypto" and (self.db.val("SELECT d FROM trends WHERE id=?", (r["id"],)) or "") < day:
+                try:
+                    self.loft.trend(r["id"])
+                except Exception:  # noqa: BLE001, S112
+                    continue
 
     def no_session(self, day: str, since: float) -> bool:
         """True when the exchange answered but nothing traded that day: a holiday our calendar doesn't have. Remembered."""
@@ -264,10 +276,10 @@ class Engine:
     def owned(p: dict[str, Any]) -> str:
         """The portfolio in two sentences."""
         sign = {"INR": "₹", "USD": "$"}
-        money = lambda v, cur, plus=False: ("−" if v < 0 else "+" if plus else "") + sign[cur] + grouped(abs(v), cur)  # noqa: E731
+        money = lambda v, cur, plus=False: ("−" if v < 0 else "+" if plus else "") + sign.get(cur, cur + " ") + grouped(abs(v), cur)  # noqa: E731
         t = f"{money(p['value'], p['currency'])} in {p['count']} {'holding' if p['count'] == 1 else 'holdings'}"
         if p["day"] is not None:
-            t += f", {money(p['day'], p['currency'], True)} ({p['day_pct'] or 0:+.1f}%) {p['when']}"
+            t += f", {money(p['day'], p['currency'], True)} ({p['day_pct'] or 0:+.1f}%){',' if ',' in p['when'] else ''} {p['when']}"
         if p["gain_pct"] is not None:
             t += f". Against what you paid: {money(p['gain'], p['currency'], True)} ({p['gain_pct']:+.1f}%)"
         return t + (". Moved it most: " + ", ".join(f"{x['name']} {money(x['day'], x['currency'], True)}" for x in p["movers"]) if p["movers"] else "") + "."

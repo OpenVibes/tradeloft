@@ -166,7 +166,7 @@ class Watches:
             return 8 <= t.hour < 22
         if self.m.is_open("IN") or (clock.is_trading_day(t.date()) and (15, 30) <= (t.hour, t.minute) < (16, 40)):
             return True
-        return any(x["market"] != "IN" and self.m.is_open(x["market"]) for x in self.m.names(ids).values())
+        return any(x["market"] != "IN" and self.m.live(x) for x in self.m.names(ids).values())
 
     def ids_of(self, w: dict[str, Any]) -> list[str]:
         out: list[str] = []

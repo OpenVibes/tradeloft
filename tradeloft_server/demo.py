@@ -77,7 +77,8 @@ LAST = [("Engineering", "Capital Goods"), ("Finance", "Financial Services"), ("C
 LEVEL = {"NIFTY50": 25526, "SENSEX": 83110, "BANKNIFTY": 57420, "NIFTY500": 23390, "MIDCAP150": 21940, "SMALLCAP250": 16480, "NIFTYIT": 36850, "NIFTYAUTO": 27310, "NIFTYPHARMA": 22140, "NIFTYFMCG": 54120, "NIFTYMETAL": 10740,
          "NIFTYREALTY": 872, "NIFTYENERGY": 35660, "NIFTYINFRA": 9430, "NIFTYPSUBANK": 8120, "NIFTYFIN": 27080, "NIFTYCONSUM": 11960, "NIFTYPSE": 9870, "SP500": 7480, "NASDAQ": 25030, "SOX": 8120, "SHANGHAI": 4060, "HANGSENG": 26240,
          "NIKKEI": 51800, "EEM": 58.2, "BRENT": 71.4, "WTI": 67.2, "NATGAS": 3.9, "GOLD": 4310, "SILVER": 62.4, "COPPER": 5.42, "ALUMINIUM": 2890, "STEEL": 905, "IRONORE": 104, "PALMOIL": 4120, "SOYOIL": 51.3, "SUGAR": 15.8, "COTTON": 66.1,
-         "FREIGHT": 11.2, "USDINR": 90.2, "DXY": 98.6, "USDCNY": 7.02, "US10Y": 4.14, "BITCOIN": 98200}
+         "FREIGHT": 11.2, "USDINR": 90.2, "DXY": 98.6, "USDCNY": 7.02, "US10Y": 4.14, "BITCOIN": 98200, "USDEUR": .861, "USDGBP": .748, "USDAED": 3.6725, "USDSGD": 1.29, "USDAUD": 1.51, "USDCAD": 1.38, "USDCHF": .80, "USDJPY": 154.6}
+COINS = {"ETH": 3420, "SOL": 171.5, "XRP": 2.18, "DOGE": .184, "BNB": 742, "ADA": .52, "USDT": 1.0, "USDC": 1.0, "SHIB": .0000117}
 SECTOR_OF = {"NIFTYIT": "Information Technology", "NIFTYAUTO": "Automobile and Auto Components", "NIFTYPHARMA": "Healthcare", "NIFTYFMCG": "Fast Moving Consumer Goods", "NIFTYMETAL": "Metals & Mining", "NIFTYREALTY": "Realty",
              "NIFTYENERGY": "Oil Gas & Consumable Fuels", "NIFTYINFRA": "Construction", "BANKNIFTY": "Financial Services", "NIFTYFIN": "Financial Services", "NIFTYPSUBANK": "Financial Services", "NIFTYCONSUM": "Consumer Durables", "NIFTYPSE": "Power"}
 # the shape of the last months, as daily drift per stretch of trading days, newest last
@@ -174,8 +175,12 @@ def seed(app: Any) -> None:
         elif i.startswith("IDX:"):
             series[i] = (walk(rng, n, end, 0, .001 if sym in ("NIFTY50", "SENSEX") else .003, mk, 1.0 if sym in ("NIFTY50", "SENSEX") else 1.08, sec.get(SECTOR_OF.get(sym, ""))), .006)
         else:
-            v = {"USDINR": .0025, "DXY": .004, "USDCNY": .002, "US10Y": .012, "BITCOIN": .028, "NATGAS": .03}.get(sym, .013)
+            v = {"USDINR": .0025, "DXY": .004, "USDCNY": .002, "USDAED": .0001, **dict.fromkeys(("USDEUR", "USDGBP", "USDSGD", "USDAUD", "USDCAD", "USDCHF", "USDJPY"), .004), "US10Y": .012, "BITCOIN": .028, "NATGAS": .03}.get(sym, .013)
             series[i] = (walk(rng, n, end, .03, v, None, 0, None, {"BRENT": "up", "COPPER": "up", "GOLD": "weak"}.get(sym, "")), v)
+    luck = np.random.default_rng(21)                  # its own dice, so that everything made before stays as it was
+    for sym, end in COINS.items():
+        v = .0002 if sym in ("USDT", "USDC") else .036
+        series["COIN:" + sym] = (walk(luck, n, end, .0 if v < .01 else .10, v, None, 0, None, {"ETH": "weak", "SOL": "up"}.get(sym, "")), v)
     vix = 13 + np.abs(np.convolve(mk, np.ones(8), "same")) * 160 + rng.normal(0, .4, n)
     series["IDX:INDIAVIX"], series["IDX:VIX"] = (vix, .03), (vix + 3, .03)
     for x in INDIA:
@@ -194,7 +199,7 @@ def seed(app: Any) -> None:
             vol[-1] *= 1.6
         dd = days[-len(c):]
         k = np.linspace(.90, 1, len(c)) if i.startswith(("NSE:", "US:")) else np.ones(len(c))
-        bars += [(i, dd[j], *(round(float(z), 4) for z in (o[j], h[j], lo[j], c[j])), int(vol[j]) if not i.startswith("IDX:") else None, round(float(c[j] * k[j]), 4)) for j in range(len(c))]
+        bars += [(i, dd[j], *(round(float(z), 4 if c[-1] > .1 else 10) for z in (o[j], h[j], lo[j], c[j])), int(vol[j]) if not i.startswith("IDX:") else None, round(float(c[j] * k[j]), 4 if c[-1] > .1 else 10)) for j in range(len(c))]
         state.append((i, now, "demo", dd[0], dd[-1], "", "10y"))
     db.many("INSERT OR REPLACE INTO bars(id,d,o,h,l,c,v,tr) VALUES(?,?,?,?,?,?,?,?)", bars)
     db.many("INSERT OR REPLACE INTO bar_state(id,fetched_at,source,first,last,error,depth) VALUES(?,?,?,?,?,?,?)", state)
@@ -252,9 +257,10 @@ def prices(db: Any, m: Any, series: dict[str, Any], rng: np.random.Generator, no
             step[18:24] += push[i] / 12
             step -= push[i] / 140
         path = p0 * np.exp(np.cumsum(step))
-        price = round(float(path[-1]), 2 if p0 > 5 else 4)
-        got[i] = {"price": price, "prev": round(p0, 4), "open": round(float(path[0]), 2), "high": round(float(path.max()), 2), "low": round(float(path.min()), 2), "volume": float(rng.lognormal(0, .3) * 2.6e8 / max(1, p0)) * (2.9 if i in push else 1), "at": now}
-        ticks += [(i, int(now // 300 * 300 - (69 - j) * 300), round(float(path[j]), 4), None) for j in range(70)]
+        cents = 2 if p0 > 5 else 4 if p0 > .1 else 10
+        price = round(float(path[-1]), cents)
+        got[i] = {"price": price, "prev": round(p0, max(4, cents)), "open": round(float(path[0]), max(2, cents)), "high": round(float(path.max()), max(2, cents)), "low": round(float(path.min()), max(2, cents)), "volume": float(rng.lognormal(0, .3) * 2.6e8 / max(1, p0)) * (2.9 if i in push else 1), "at": now}
+        ticks += [(i, int(now // 300 * 300 - (69 - j) * 300), round(float(path[j]), max(4, cents)), None) for j in range(70)]
     m.put_quotes(got, "demo", tick=False)
     db.many("INSERT OR REPLACE INTO ticks(id,at,price,volume) VALUES(?,?,?,?)", ticks)
 
@@ -432,6 +438,11 @@ def owned(s: Any, last: date) -> None:
         day = (last - timedelta(days=back)).isoformat()
         b = db.one("SELECT d,c FROM bars WHERE id=? AND d<=? ORDER BY d DESC LIMIT 1", (i, day))
         p._insert(who, i, "buy" if qty > 0 else "sell", abs(qty), round(b["c"], 1), b["d"], 20 if i.startswith("NSE") else 0, note)
+    for i, back, qty, cur, who, note in (("DRV:BITCOIN", 410, .0062, "INR", MAYA, ""), ("COIN:ETH", 233, .11, "INR", MAYA, ""), ("DRV:BITCOIN", 121, .0024, "INR", MAYA, ""), ("COIN:SOL", 74, 1.6, "USDT", CLAUDE, "From the exchange's statement"), ("COIN:ETH", 28, -.04, "INR", MAYA, "Took some off")):
+        day = (last - timedelta(days=back)).isoformat()
+        b, r = (db.one("SELECT d,c FROM bars WHERE id=? AND d<=? ORDER BY d DESC LIMIT 1", (x, day)) for x in (i, "DRV:USDINR"))
+        total = round(abs(qty) * b["c"] * (r["c"] * 1.02 if cur == "INR" else 1), 0 if cur == "INR" else 1)      # an Indian exchange asks a little more
+        p._insert(who, i, "buy" if qty > 0 else "sell", abs(qty), total / abs(qty), b["d"], 0, note, cur=cur)
     p.reset()
     p.hold(CLAUDE, "NILVAN", 500, 86.4, "Held since before the split of the family account")
 
@@ -465,7 +476,7 @@ async def tick(app: Any) -> None:
         k += 1
         who = list(dict.fromkeys(rnd.sample(main, 5) + rnd.sample(ids, 4)))
         q, t = m.quotes(who), time.time()
-        m.put_quotes({i: {"price": round(x["price"] * (1 + rnd.gauss(0, .0007)), 4 if x["price"] < 5 else 2), "at": t} for i, x in q.items()}, "demo")
+        m.put_quotes({i: {"price": round(x["price"] * (1 + rnd.gauss(0, .0007)), 2 if x["price"] >= 5 else 4 if x["price"] > .1 else 10), "at": t} for i, x in q.items()}, "demo")
         s.bus.publish({"kind": "prices", "ids": who, "n": len(who)})
         if k % 30 == 0 and more:
             title, src, about, lean = more.pop(0)

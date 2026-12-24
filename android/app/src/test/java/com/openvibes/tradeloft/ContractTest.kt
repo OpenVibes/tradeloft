@@ -2,6 +2,8 @@ package com.openvibes.tradeloft
 
 import com.openvibes.tradeloft.data.Alert
 import com.openvibes.tradeloft.data.Breadth
+import com.openvibes.tradeloft.data.CoinPrice
+import com.openvibes.tradeloft.data.Coins
 import com.openvibes.tradeloft.data.Company
 import com.openvibes.tradeloft.data.CompareItem
 import com.openvibes.tradeloft.data.Compared
@@ -50,7 +52,7 @@ class ContractTest {
     private inline fun <reified T> whole(n: Int): T = LoftJson.decodeFromJsonElement(lines[n - 1])
     private inline fun <reified T> part(n: Int, key: String): T = LoftJson.decodeFromJsonElement(lines[n - 1].getValue(key))
 
-    @Test fun `there are as many samples as this test reads`() = assertEquals(31, lines.size)
+    @Test fun `there are as many samples as this test reads`() = assertEquals(33, lines.size)
 
     @Test fun quote() {
         val q = whole<Quote>(1)
@@ -175,11 +177,15 @@ class ContractTest {
 
     @Test fun portfolio() {
         val p = whole<Portfolio>(29)
-        assertEquals("NIFTY 50", p.holdings.single().beside!!.market)
+        val (stock, coin) = p.holdings
+        assertEquals("NIFTY 50", stock.beside!!.market)
+        assertTrue(coin.coin && coin.currency == "INR" && coin.quoted == "USD" && coin.paid.single().amount > 0 && p.has["crypto"]!! > 0 && p.parts["crypto"]!!.value > 0)
         assertTrue(p.total.value > 0 && p.rate!! > 0)
         val t = whole<Trade>(30)
-        assertEquals("sell", t.side)
+        assertTrue(t.kind == "crypto" && t.currency == "USDT" && t.total > 0)
         assertNotNull(t.date)
+        assertEquals(listOf("BTC", "ETH"), whole<Coins>(32).coins.map { it.symbol })
+        assertTrue(whole<CoinPrice>(33).here!! > whole<CoinPrice>(33).price!!)
         assertEquals(listOf("new", "differs", "problem"), whole<ReadIn>(31).rows.map { it.state })
     }
 

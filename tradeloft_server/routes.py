@@ -50,7 +50,9 @@ class TradeIn(Body):
     stock: str
     side: str = "buy"
     quantity: float
-    price: float
+    price: float | None = None
+    total: float | None = None                        # all of it in one sum, instead of the price of one
+    currency: str = ""                                # for a coin: what it was paid in
     date: str = ""
     charges: float = 0
     note: str = ""
@@ -60,6 +62,8 @@ class TradePatch(Body):
     side: str | None = None
     quantity: float | None = None
     price: float | None = None
+    total: float | None = None
+    currency: str | None = None
     date: str | None = None
     charges: float | None = None
     note: str | None = None
@@ -69,6 +73,8 @@ class HoldingIn(Body):
     stock: str
     quantity: float
     average_price: float | None = None
+    total: float | None = None
+    currency: str = ""
     note: str = ""
 
 
@@ -378,15 +384,27 @@ def note_item(n: int, id_: str, body: ItemIn, request: Request) -> dict[str, Any
 
 
 @router.get("/portfolio")
-def portfolio(request: Request) -> dict[str, Any]:
+def portfolio(request: Request, part: str = "all") -> dict[str, Any]:
     current(request)
-    return L(request).portfolio.look()
+    return L(request).portfolio.look(part)
 
 
 @router.get("/portfolio/history")
-def portfolio_history(request: Request) -> dict[str, Any]:
+def portfolio_history(request: Request, part: str = "all") -> dict[str, Any]:
     current(request)
-    return L(request).portfolio.history()
+    return L(request).portfolio.history(part)
+
+
+@router.get("/coins")
+def coins(request: Request, q: str = "") -> dict[str, Any]:
+    current(request)
+    return L(request).portfolio.coins(q)
+
+
+@router.get("/coins/{id_}")
+def coin(id_: str, request: Request, currency: str = "INR") -> dict[str, Any]:
+    current(request)
+    return L(request).portfolio.coin(id_, currency)
 
 
 @router.get("/portfolio/trades")
@@ -397,7 +415,7 @@ def portfolio_trades(request: Request, stock: str = "") -> dict[str, Any]:
 
 @router.post("/portfolio/trades")
 def add_trade(body: TradeIn, request: Request) -> dict[str, Any]:
-    return {"holding": L(request).portfolio.record(who(request), body.stock, body.side, body.quantity, body.price, body.date, body.charges, body.note)}
+    return {"holding": L(request).portfolio.record(who(request), body.stock, body.side, body.quantity, body.price, body.date, body.charges, body.note, body.currency, body.total)}
 
 
 @router.patch("/portfolio/trades/{n}")
@@ -413,7 +431,7 @@ def drop_trade(n: int, request: Request) -> dict[str, Any]:
 
 @router.put("/portfolio/holdings")
 def set_holding(body: HoldingIn, request: Request) -> dict[str, Any]:
-    return {"holding": L(request).portfolio.hold(who(request), body.stock, body.quantity, body.average_price, body.note)}
+    return {"holding": L(request).portfolio.hold(who(request), body.stock, body.quantity, body.average_price, body.note, body.currency, body.total)}
 
 
 @router.delete("/portfolio/holdings/{id_}")
@@ -434,10 +452,10 @@ def import_holdings(body: ImportIn, request: Request) -> dict[str, Any]:
 
 @router.get("/news")
 def news(request: Request, about: str = "", q: str = "", kind: str = "", region: str = "", before: float | None = None, limit: int = 40) -> dict[str, Any]:
-    """`about` is a stock, 'followed', or empty for everything."""
+    """`about` is a stock, 'followed', 'portfolio', 'portfolio:stocks', 'portfolio:crypto', or empty for everything."""
     current(request)
     x = L(request)
-    ids = None if not about else x.followed() if about == "followed" else x.portfolio.held() if about == "portfolio" else [about] if about.startswith("sector:") else [x.m.resolve(about)["id"]]
+    ids = None if not about else x.followed() if about == "followed" else x.portfolio.held(about.partition(":")[2] or "all") if about.partition(":")[0] == "portfolio" else [about] if about.startswith("sector:") else [x.m.resolve(about)["id"]]
     return {"news": x.news.list(ids, q, kind, None, limit, before, region)}
 
 

@@ -164,6 +164,7 @@ CREATE TABLE IF NOT EXISTS trades(                -- what the user owns, as they
   n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, side TEXT NOT NULL, d TEXT NOT NULL,      -- buy | sell; the day it happened
   qty REAL NOT NULL, price REAL NOT NULL, charges REAL NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '',   -- as they were on that day
   opening INTEGER NOT NULL DEFAULT 0,             -- 1: owned already, at this average; d is only the day it was written down
+  cur TEXT NOT NULL DEFAULT '',                   -- a coin: the currency price and charges are in; empty: the stock's own
   by_ TEXT NOT NULL DEFAULT '', via TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL, trashed_at REAL
 );
 CREATE INDEX IF NOT EXISTS trades_id ON trades(id, d);
@@ -291,6 +292,8 @@ class DB:
         c = sqlite3.connect(self.path, timeout=30)
         c.execute("PRAGMA journal_mode=WAL")
         c.executescript(SCHEMA)
+        if "cur" not in {r[1] for r in c.execute("PRAGMA table_info(trades)")}:      # written before 0.3.0, when only stocks could be owned
+            c.execute("ALTER TABLE trades ADD COLUMN cur TEXT NOT NULL DEFAULT ''")
         if c.execute("SELECT version FROM schema_version").fetchone() is None:
             c.execute("INSERT INTO schema_version(version) VALUES(?)", (SCHEMA_VERSION,))
         c.commit()

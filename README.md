@@ -38,6 +38,7 @@ The name comes from the lofts where shipbuilders drew hulls: a thin strip of woo
 **Owning**
 
 - **Your portfolio.** Write down what you own by hand, from your broker's CSV or Excel file, or by telling an agent. It adds up worth, gain, dividends and what you sold, and draws it beside the same money in NIFTY on the same days. Splits and bonuses are taken into account.
+- **Crypto, apart from the shares.** Write down how much of a coin you got, what you paid for all of it, and in which currency: rupees, Tether, dollars, euros and eight others. Coins are priced around the clock and told in the money you paid with. Look at everything, only stocks or only crypto.
 - **What stands out.** One stock that is most of the money, holdings in a downtrend, results next week, a reason you wrote that is no longer true. Observations, not advice.
 - **Followed by itself.** Whatever you own gets the same alerts, news and daily notes as your watchlist. It stays on your server, and Tradeloft can't place an order.
 
@@ -62,8 +63,10 @@ The name comes from the lofts where shipbuilders drew hulls: a thin strip of woo
 | What changed since you last looked | An agent's comparison, waiting to be kept |
 | <img src="docs/screenshots/market.webp" alt="Bands from oil, metals and US indices on the left to Indian sectors on the right"> | <img src="docs/screenshots/picks.webp" alt="Stocks that stand out, each with reasons for and against and a funnel of how 98 became a few"> |
 | Ripples: what moved abroad, and whom that usually moves here | Picks, each with the case against it |
-| <img src="docs/screenshots/portfolio.webp" alt="A portfolio of nine invented holdings beside the same money in NIFTY 50, with what stands out"> | <img src="docs/screenshots/stock.webp" alt="A stock's six horizons as a curve held in place by its reasons"> |
+| <img src="docs/screenshots/portfolio.webp" alt="A portfolio of invented companies and three coins beside the same money in NIFTY 50, with what stands out"> | <img src="docs/screenshots/stock.webp" alt="A stock's six horizons as a curve held in place by its reasons"> |
 | What you own, beside the same money in the index | Six horizons, held in place by your reasons |
+| <img src="docs/screenshots/crypto.webp" alt="Only the coins of the portfolio, with made-up prices"> | <img src="docs/screenshots/watchlist.webp" alt="A watchlist of invented companies"> |
+| Crypto by itself, in the currency it was paid with | The watchlist |
 
 Settings has four sets of colours (Loft, White, Black, or like your device) and a **simple look** that leaves only the figures. Each device keeps its own.
 
@@ -78,7 +81,7 @@ The web app fits a phone's screen, and there is an Android app (10 or newer) in 
 | | | | |
 |---|---|---|---|
 | <img src="docs/screenshots/app-today.webp" alt="Android app, Today: what you own and what needs your eyes"> | <img src="docs/screenshots/app-portfolio.webp" alt="Android app, a portfolio beside the same money in NIFTY 50"> | <img src="docs/screenshots/app-stock.webp" alt="Android app, a stock with the reason for today's move and how much of it is owned"> | <img src="docs/screenshots/app-picks.webp" alt="Android app, a pick with reasons, the case against and a plan"> |
-| <img src="docs/screenshots/app-compare.webp" alt="Android app, two stocks over six horizons and who is clearly ahead"> | <img src="docs/screenshots/app-white.webp" alt="Android app, the portfolio in white"> | <img src="docs/screenshots/app-simple.webp" alt="Android app, the watchlist in black with the simple look"> | |
+| <img src="docs/screenshots/app-compare.webp" alt="Android app, two stocks over six horizons and who is clearly ahead"> | <img src="docs/screenshots/app-white.webp" alt="Android app, the portfolio in white"> | <img src="docs/screenshots/app-simple.webp" alt="Android app, the watchlist in black with the simple look"> | <img src="docs/screenshots/app-crypto.webp" alt="Android app, only the coins, each with what was paid for it and in which currency"> |
 
 The [latest release](https://github.com/OpenVibes/tradeloft/releases/latest) has it as `Tradeloft-android.apk`. To build it yourself: `android/build.sh debug`, or `release` with a signing key made by `android/make-key.sh`.
 

@@ -81,12 +81,14 @@ class Market:
         self.nse, self.yahoo = NSE(net), Yahoo(net)
         self.pool = ThreadPoolExecutor(6, thread_name_prefix="loft")
         self.seed_doc = json.loads((DATA / "seed.json").read_text())
+        self.coin_doc = json.loads((DATA / "coins.json").read_text())
         self._bars_lock: dict[str, threading.Lock] = {}
         self._lk = threading.Lock()
         self._cache: dict[str, tuple[str, list[dict[str, Any]]]] = {}
         self.clock_offset = 0.0
         if not db.val("SELECT 1 FROM instruments LIMIT 1"):
             self.seed()
+        self._coins_in()
         old = self.db.q("SELECT id,name FROM instruments WHERE kind='stock' AND (name LIKE '%Limited%' OR name LIKE '%Ltd%')")  # lists read before 0.1.0 was finished
         self.db.many("UPDATE instruments SET name=? WHERE id=?", [(firm(r["name"]), r["id"]) for r in old if firm(r["name"]) != r["name"]])
 
@@ -103,6 +105,18 @@ class Market:
         for sym, name, y, kind, cur, unit in s["drivers"]:
             rows.append(self._row(f"DRV:{sym}", sym, name, kind, "WORLD", cur, unit, "", y))
         self._put(rows)
+
+    def _coins_in(self) -> None:
+        """The well-known coins, and the exchange rates of the currencies people pay with. Bitcoin was there before the others, among the drivers."""
+        have = {r["id"] for r in self.db.q("SELECT id FROM instruments WHERE id LIKE 'COIN:%' OR kind='fx'")}
+        rows = [self._row(self.coin_id(s), s, n, "crypto", "WORLD", "USD", "", "", y, aliases=al) for s, n, y, al in self.coin_doc["coins"] if s != "BTC" and self.coin_id(s) not in have]
+        rows += [self._row(f"DRV:USD{c}", f"USD{c}", f"US dollar in {n}", "fx", "WORLD", c, "", "", y) for c, n, y in self.coin_doc["money"] if y and f"DRV:USD{c}" not in have]
+        self._put(rows)
+        self.db.x("UPDATE instruments SET symbol='BTC', aliases='[\"XBT\"]' WHERE id='DRV:BITCOIN' AND symbol<>'BTC'")
+
+    @staticmethod
+    def coin_id(symbol: str) -> str:
+        return "DRV:BITCOIN" if symbol == "BTC" else f"COIN:{symbol}"
 
     @staticmethod
     def _row(id_: str, symbol: str, name: str, kind: str, market: str, cur: str, sector: str, isin: str, yahoo: str,
@@ -229,11 +243,20 @@ class Market:
             id_, sym, market, cur = f"BSE:{y[:-3]}", y[:-3], "IN", "INR"
         elif ex in US_EXCHANGES:
             id_, sym, market, cur = f"US:{y}", y, "US", "USD"
+        elif kind == "crypto":
+            if not y.endswith("-USD"):
+                return None                           # the same coin in another currency: we turn dollars into it ourselves
+            sym, name = re.sub(r"(?<=[A-Z])\d{4,}$", "", y[:-4]), re.sub(r" USD$", "", name)
+            id_, market, cur = self.coin_id(sym), "WORLD", "USD"
+            taken = self.db.val("SELECT yahoo FROM instruments WHERE id=?", (id_,))
+            if taken and taken != y:                  # two coins with one symbol: the lesser known keeps Yahoo's number
+                sym = y[:-4]
+                id_ = f"COIN:{sym}"
         else:
             id_, sym, market, cur = f"Y:{y}", y, "WORLD", ""
         have = self.db.one("SELECT * FROM instruments WHERE id=? OR yahoo=?", (id_, y))
         if not have:
-            self._put([self._row(id_, sym, name.title() if name.isupper() else name, kind, market, cur, q.get("industry") or q.get("sector") or "", "", y)])
+            self._put([self._row(id_, sym, name.title() if name.isupper() and kind != "crypto" else name, kind, market, cur, q.get("industry") or q.get("sector") or "", "", y)])
             have = self.get(id_)
         return have
 
@@ -243,8 +266,8 @@ class Market:
         if not t:
             raise Invalid("Which stock?")
         up = t.upper()
-        for sql, arg in (("id=?", up), ("symbol=? AND market='IN' AND kind IN ('stock','etf')", up), ("yahoo=?", up), ("symbol=?", up), ("norm=?", norm(t) or "-")):
-            r = self.db.one(f"SELECT * FROM instruments WHERE {sql} ORDER BY id LIKE 'BSE:%' LIMIT 1", (arg,))
+        for sql, arg in (("id=?", up), ("symbol=? AND market='IN' AND kind IN ('stock','etf')", up), ("yahoo=?", up), ("symbol=?", up), ("norm=?", norm(t) or "-"), ("kind='crypto' AND aliases LIKE ?", f'%"{up}"%')):
+            r = self.db.one(f"SELECT * FROM instruments WHERE {sql} ORDER BY kind='crypto', id LIKE 'BSE:%' LIMIT 1", (arg,))
             if r:
                 return r
         hits, n = self.search(t, 4), norm(t) or t.lower()
@@ -253,6 +276,26 @@ class Market:
                 return self.get(h["id"])
         near = ", ".join(f"{h['symbol']} ({h['name']})" for h in hits[:3])
         raise NotFound(f"No stock, index or commodity is called '{t}'." + (f" Did you mean {near}?" if near else ""))
+
+    def coins(self, text: str = "", limit: int = 8) -> list[dict[str, Any]]:
+        """Coins by name or symbol, the best known first; without words, the largest ones."""
+        t, order = text.strip().lower(), {self.coin_id(c[0]): k for k, c in enumerate(self.coin_doc["coins"])}
+        rows = self.db.q("SELECT * FROM instruments WHERE kind='crypto'")
+        if t:
+            fit = lambda r: 0 if t in (r["symbol"].lower(), r["name"].lower(), r["id"].lower(), (r["yahoo"] or "").lower()) or t.upper() in jload(r["aliases"], []) else 1 if r["symbol"].lower().startswith(t) or r["name"].lower().startswith(t) else 2 if f" {t}" in r["name"].lower() else None  # noqa: E731
+            rows = [r | {"_fit": fit(r)} for r in rows if fit(r) is not None]
+            if len(t) >= 2 and not any(r["_fit"] < 2 for r in rows) and not self.st.offline:
+                try:
+                    more = [self._from_yahoo(q) for q in self.yahoo.search(t, 12)["quotes"] if q.get("quoteType") == "CRYPTOCURRENCY"]
+                    rows += [r | {"_fit": 3 if fit(r) is None else fit(r)} for r in more if r and r["id"] not in {x["id"] for x in rows}]
+                except SourceError:
+                    pass
+        rows.sort(key=lambda r: (r.get("_fit", 0), order.get(r["id"], 999), len(r["name"])))
+        return [self.out(r) for r in rows[:limit]]
+
+    def live(self, r: dict[str, Any]) -> bool:
+        """Whether its price moves now. Coins trade around the clock, every day."""
+        return r["kind"] == "crypto" or self.is_open(r["market"])
 
     def ids(self, texts: Iterable[str]) -> list[str]:
         out: list[str] = []
@@ -283,6 +326,8 @@ class Market:
             return age > 1800
         if r["market"] == "IN":
             return (s["last"] < clock.last_final_session(utc(now())).isoformat() and age > 1500) or age > 7 * 86400
+        if r["kind"] == "crypto" and s["last"] < (utc(now()).date() - timedelta(days=1)).isoformat():
+            return age > 1500                         # a coin's day ends at midnight in London, weekends too
         return age > 6 * 3600
 
     def bars(self, id_: str, depth: str = "2y", refresh: bool = True) -> list[dict[str, Any]]:
@@ -506,7 +551,7 @@ class Market:
         jump = abs(p / prev - 1)
         if jump <= 0.25 and source != "yahoo":
             return prev
-        r = self.db.one("SELECT market FROM instruments WHERE id=?", (id_,)) or {}
+        r = self.db.one("SELECT market,kind FROM instruments WHERE id=?", (id_,)) or {}
         zone = IST if r.get("market") == "IN" else NY if r.get("market") == "US" else timezone.utc
         day = datetime.fromtimestamp(q.get("at") or t, zone).date()
         past = self.db.q("SELECT d,c FROM bars WHERE id=? AND d<? ORDER BY d DESC LIMIT 5", (id_, day.isoformat()))
@@ -516,7 +561,7 @@ class Market:
             return prev if jump <= 0.45 else 0
         same = next((b["d"] for b in past if abs(prev / b["c"] - 1) < 1e-4), None)
         if same and r.get("market") != "US":
-            before = clock.prev_trading_day(day) if r.get("market") == "IN" else day - timedelta(days={0: 3, 6: 2}.get(day.weekday(), 1))
+            before = clock.prev_trading_day(day) if r.get("market") == "IN" else day - timedelta(days=1 if r.get("kind") == "crypto" else {0: 3, 6: 2}.get(day.weekday(), 1))
             if same < before.isoformat():             # it is the close of an earlier day
                 return past[0]["c"] if past[0]["d"] == before.isoformat() else 0
         return prev
