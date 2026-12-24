@@ -1,4 +1,5 @@
-import { $, $$, api, ahead, C, P, day, done, duck, html, href, label, num, on, pct, plural, raw, show, spark, stories, trend, when, low, minus } from "../parts.js";
+import { Gain } from "./portfolio.js";
+import { $, $$, api, ahead, C, P, day, done, duck, html, href, label, money, num, on, pct, plural, raw, show, spark, stories, trend, way, when, low, minus } from "../parts.js";
 
 const tape = (xs) => html`<div class="tape">${xs.map((x) => html`<a href="${href(x)}"><span class="k">${x.name}</span><span class="v">${P(x.id, x.quote, x)} ${C(x.id, x.quote)}</span></a>`)}</div>`;
 const since = (iso) => { const t = new Date(iso), h = (Date.now() - t) / 36e5; return h < 1 ? "in the last hour" : h < 30 ? `since ${when(iso)}` : `since ${day(iso)}`; };
@@ -18,6 +19,7 @@ export default async function today(el) {
         ${outside.length ? html`<section><header><h2>From outside India</h2></header><ul class="log">${outside.map(({ d, hit }) => html`<li><a class="who" href="${href(d)}">${d.name}<small>${pct(d.week_pct)} in a week</small></a><p>In a week like this: ${hit.map((l, i) => html`${i ? ", " : ""}${low(l.name)} usually <span class="n ${l.usual_pct < 0 ? "down" : "up"}">${pct(l.usual_pct)}</span>`)}.</p><span></span></li>`)}</ul><p class="q small" style="margin-top:8px">Averages over five years of weeks. One week can go the other way.</p></section>` : ""}
         <p class="last">${duck()}${!t.following ? html`You don't follow any stock yet. <a class="link" href="#/watch">Start your watchlist</a>` : !t.quiet ? "That's everything you follow." : t.quiet === 1 ? "Nothing changed in the one other stock you follow." : `Nothing else changed in the other ${t.quiet} you follow.`}</p>
       </div><aside>
+        ${t.portfolio ? html`<section><header><h2>What you own</h2><a class="link small" href="#/portfolio">Portfolio</a></header><p style="font-size:23px;font-weight:620;line-height:1.2"><span class="n">${money(t.portfolio.value, t.portfolio.currency, { d: 0 })}</span></p><p class="small">${t.portfolio.day == null ? "" : html`${Gain(t.portfolio.day, t.portfolio.currency)} <span class="n ${way(t.portfolio.day_pct)}">${pct(t.portfolio.day_pct, 2)}</span> <span class="q">${t.portfolio.when}</span>`}</p>${t.portfolio.movers.length ? html`<ul class="lines" style="margin-top:8px">${t.portfolio.movers.map((m) => html`<li><a class="grow" href="${href(m)}">${label(m)}</a>${Gain(m.day, m.currency)}</li>`)}</ul>` : ""}</section>` : ""}
         ${need ? html`<section><header><h2>Needs your eyes</h2>${t.alerts.length ? html`<button class="link small" data-do="readAll">Mark alerts read</button>` : ""}</header><ul class="lines">
           ${t.alerts.map((a) => html`<li><a class="grow" href="${a.link || "#/alerts"}">${a.title}<small class="q small" style="display:block">${when(a.at)}</small></a></li>`)}
           ${t.slipping.map((d) => html`<li><a class="grow" href="${href(d)}">${d.symbol}: “${d.text}” ${d.status === "slipping" ? "is slipping" : "is no longer true"}</a></li>`)}
@@ -29,5 +31,5 @@ export default async function today(el) {
   draw();
   on({ async readAll() { await api("/alerts/read", {}); again(); dispatchEvent(new Event("unread")); } });
   let t; const again = async () => { doc = await api("/today"); draw(); };
-  return { on: (e) => { if (["news", "alert", "task", "page", "close"].includes(e.kind)) { clearTimeout(t); t = setTimeout(() => !document.hidden && again(), 1200); } } };
+  return { on: (e) => { if (["news", "alert", "task", "page", "close", "portfolio"].includes(e.kind)) { clearTimeout(t); t = setTimeout(() => !document.hidden && again(), 1200); } } };
 }

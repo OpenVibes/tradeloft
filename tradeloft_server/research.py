@@ -13,6 +13,7 @@ from . import company, outlook
 from .db import Actor, Conflict, Forbidden, Invalid, NotFound, iso, jdump, jload, short
 from .loft import Loft
 from .market import BENCH, IST
+from .portfolio import amount
 
 PAGE_KINDS = ("note", "thesis", "report", "brief")
 CALLS = ("buy", "wait", "skip", "hold", "sell")
@@ -440,6 +441,10 @@ class Research(Loft):
             return f"{'put' if did == 'in' else 'took'} {what} {'in' if did == 'in' else 'out of'} {row('collections', 'name')}"
         if kind == "provider":
             return {"key": "added a key for", "remove": "forgot the key for", "on": "switched on", "off": "switched off"}[did] + f" {t}"
+        if kind in ("trade", "holding"):
+            many = f"{amount(d.get('qty') or 0)} {stock(t)} at {d.get('price') or 0:,.2f}"
+            return {"trade.add": f"wrote down {'selling' if d.get('side') == 'sell' else 'buying'} {many}", "trade.edit": f"corrected a trade in {stock(t)}", "trade.remove": f"removed a trade in {stock(t)}", "holding.set": f"set the holding to {many}",
+                    "holding.remove": f"took {stock(t)} off the portfolio", "holding.import": f"brought {d.get('count')} {'trades' if d.get('kind') == 'trades' else 'holdings'} into the portfolio"}.get(r["action"], r["action"])
         if kind == "feed":
             return f"added the news feed {t}"
         if kind == "decision":
@@ -468,6 +473,8 @@ class Research(Loft):
                     self.db.x("INSERT INTO page_versions(page,version,title,body,facts,by_,at,note) VALUES(?,?,?,?,?,?,?,'Undone')", (u["id"], v, u["row"]["title"], u["row"]["body"], u["row"]["facts"], a.who, time.time()))
             elif u["do"] == "insert":
                 self.db.x(f"INSERT OR IGNORE INTO {t}({','.join(u['row'])}) VALUES({','.join('?' * len(u['row']))})", tuple(u["row"].values()))
+            elif u["do"] == "trades":
+                self.portfolio.undo(u)
             elif u["do"] == "delete_item":
                 self.db.x("DELETE FROM list_items WHERE list=? AND id=?", (u["list"], u["id"]))
             self.db.x("UPDATE activity SET undone_at=? WHERE id=?", (time.time(), n))

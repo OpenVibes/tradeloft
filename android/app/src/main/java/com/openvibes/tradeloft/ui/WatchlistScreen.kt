@@ -167,7 +167,7 @@ private fun ListBody(model: Model, list: StockList, picking: Boolean, picked: Li
     fun remove(t: Tile) = model.actWithUndo("${Words.label(t.instrument)} is off ${list.name}") { it.unfollow(t.id, list.id) }
 
     Pull(page) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Side, end = Side, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Side, end = Side, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(if (Loft.simple) 0.dp else 8.dp)) {
             item(key = "top") {
                 Column {
                     page.value?.session?.let { SessionLine(it) }
@@ -189,15 +189,17 @@ private fun ListBody(model: Model, list: StockList, picking: Boolean, picked: Li
             }
             items(shown, key = { it.id }) { t ->
                 val tile = @Composable {
-                    WatchTile(
-                        model, t, picking, t.id in picked,
-                        onClick = { if (picking) pick(t.id) else model.open(Place.Stock(t.id)) },
-                        onLong = { menuFor = t },
-                        actions = listOf(
-                            CustomAccessibilityAction("Remove from ${list.name}") { remove(t); true },
-                            CustomAccessibilityAction("Write a note") { noting = t; true },
-                        ),
-                    )
+                    Column {
+                        WatchTile(
+                            model, t, picking, t.id in picked,
+                            onClick = { if (picking) pick(t.id) else model.open(Place.Stock(t.id)) },
+                            onLong = { menuFor = t },
+                            actions = listOf(
+                                CustomAccessibilityAction("Remove from ${list.name}") { remove(t); true },
+                                CustomAccessibilityAction("Write a note") { noting = t; true },
+                            ),
+                        )
+                    }
                 }
                 if (picking) tile() else SwipeAway(Modifier.animateItem(), { remove(t) }, tile)
             }
@@ -247,13 +249,17 @@ fun WatchTile(
     actions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     Column(
-        Modifier.fillMaxWidth().clip(Rounded).background(Loft.panel).border(if (picked) 2.dp else 1.dp, if (picked) Loft.chalk else Loft.line, Rounded)
+        // In the simple look a tile is a row: no paper of its own, no line of three months.
+        Modifier.fillMaxWidth().then(
+            if (Loft.simple) Modifier.background(Loft.floor)
+            else Modifier.clip(Rounded).background(Loft.panel).border(if (picked) 2.dp else 1.dp, if (picked) Loft.chalk else Loft.line, Rounded),
+        )
             .combinedClickable(onLongClickLabel = "More", onLongClick = onLong, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 customActions = actions
                 if (picking) selected = picked
             }
-            .padding(13.dp),
+            .padding(horizontal = if (Loft.simple) 0.dp else 13.dp, vertical = if (Loft.simple) 9.dp else 13.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (picking) {
@@ -269,7 +275,7 @@ fun WatchTile(
                 if (t.name != Words.label(t.instrument)) Text(t.name, style = Type.small, color = Loft.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
-            Spark(t.spark, Modifier.width(66.dp).height(32.dp), Loft.quiet)
+            if (!Loft.simple) Spark(t.spark, Modifier.width(66.dp).height(32.dp), Loft.quiet)
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
                 PriceText(model, t.instrument, t.quote)
@@ -282,4 +288,5 @@ fun WatchTile(
         }
         if (t.note.isNotBlank()) Text(realMinus(t.note), style = Type.small, color = Loft.quiet, modifier = Modifier.padding(top = 5.dp))
     }
+    if (Loft.simple) Line()
 }

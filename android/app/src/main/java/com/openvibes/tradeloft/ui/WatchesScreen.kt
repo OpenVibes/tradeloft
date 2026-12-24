@@ -92,40 +92,47 @@ private fun EditWatch(model: Model, w: Watch, close: () -> Unit) {
     }
 }
 
-/** A new watch on [stocks], or on everything followed when there are none. */
+/** A new watch on [stocks], or, when there are none, on everything followed, or on everything [owned]. */
 @Composable
-fun WatchSheet(model: Model, stocks: List<StockRef>, close: () -> Unit) {
+fun WatchSheet(model: Model, stocks: List<StockRef>, owned: Boolean = false, start: String = "trend", prompt: String = "", every: Int? = null, close: () -> Unit) {
     val guide = load(model) { it.guide() }
     var about by remember { mutableStateOf(stocks) }
+    var own by remember { mutableStateOf(owned) }
     var picking by remember { mutableStateOf(false) }
     if (picking) {
         StockPicker(model, "Watch which one?", { picking = false }) { about = listOf(StockRef(it.id, it.symbol, it.name)) }
         return
     }
-    Sheet(if (about.isEmpty()) "Watch everything you follow" else "Watch ${about.joinToString(", ") { it.name.ifBlank { it.symbol } }}", close) {
+    Sheet(if (about.isEmpty()) (if (own) "Watch everything you own" else "Watch everything you follow") else "Watch ${about.joinToString(", ") { it.name.ifBlank { it.symbol } }}", close) {
         Waiting(guide)
         val kinds = guide.value?.watchKinds.orEmpty()
         if (kinds.isNotEmpty()) {
-            if (stocks.isEmpty()) TextLink(if (about.isEmpty()) "Watch one stock instead" else "Watch everything you follow instead", { if (about.isEmpty()) picking = true else about = emptyList() })
-            WatchForm(model, about, kinds, close)
+            if (stocks.isEmpty() && !owned) {
+                Column {
+                    if (about.isEmpty()) TextLink("Watch one stock instead", { picking = true })
+                    if (about.isNotEmpty() || own) TextLink("Watch everything you follow instead", { about = emptyList(); own = false })
+                    if (about.isNotEmpty() || !own) TextLink("Watch only what you own instead", { about = emptyList(); own = true })
+                }
+            }
+            WatchForm(model, about, own && about.isEmpty(), start, prompt, every, kinds, close)
         }
     }
 }
 
 @Composable
-private fun WatchForm(model: Model, about: List<StockRef>, all: Map<String, WatchKind>, close: () -> Unit) {
+private fun WatchForm(model: Model, about: List<StockRef>, own: Boolean, start: String, ask: String, often: Int?, all: Map<String, WatchKind>, close: () -> Unit) {
     // A price level needs one stock; what moves abroad isn't about an Indian company itself.
     val abroad = about.all { it.id.startsWith("DRV:") || it.id.startsWith("IDX:") }
-    val kinds = all.filterKeys { (it != "price" || about.size == 1) && (it != "driver" || abroad) }
-    var picked by remember { mutableStateOf("trend") }
+    val kinds = all.filterKeys { (it != "price" || about.size == 1) && (it != "driver" || abroad && !own) }
+    var picked by remember { mutableStateOf(start) }
     val kind = if (picked in kinds) picked else kinds.keys.first()
     val spec = kinds.getValue(kind)
-    fun start(key: String) = (spec.rule[key] as? JsonPrimitive)?.doubleOrNull?.let { it.toBigDecimal().stripTrailingZeros().toPlainString() }.orEmpty()
-    var number by remember(kind) { mutableStateOf(start(numberOf(kind)?.first.orEmpty())) }
+    fun first(key: String) = (spec.rule[key] as? JsonPrimitive)?.doubleOrNull?.let { it.toBigDecimal().stripTrailingZeros().toPlainString() }.orEmpty()
+    var number by remember(kind) { mutableStateOf(first(numberOf(kind)?.first.orEmpty())) }
     var op by remember(kind) { mutableStateOf("below") }
     var badOnly by remember(kind) { mutableStateOf(false) }
-    var prompt by remember(kind) { mutableStateOf("") }
-    var every by remember(kind) { mutableStateOf("${spec.every}") }
+    var prompt by remember(kind) { mutableStateOf(if (kind == start) ask else "") }
+    var every by remember(kind) { mutableStateOf("${often?.takeIf { kind == start } ?: spec.every}") }
     var loud by remember(kind) { mutableStateOf(if (kind == "price" || kind == "trend") "2" else "1") }
     val typed = typed(number)
     val field = numberOf(kind)
@@ -139,7 +146,7 @@ private fun WatchForm(model: Model, about: List<StockRef>, all: Map<String, Watc
     if (field != null) Field(number, { number = it }, field.second, keyboard = KeyboardType.Decimal)
     if (kind == "news") Tick(badOnly, "Only bad news") { badOnly = it }
     if (kind == "agent") Field(prompt, { prompt = it }, "What should it find out each time?", hint = "What changed in this business this week?", lines = 3)
-    Choice("How often to look", intervals(kind, spec.every), every, { every = it })
+    Choice("How often to look", intervals(kind, often ?: spec.every), every, { every = it })
     Segmented(loudness, loud, { loud = it }, Modifier.fillMaxWidth())
     Submit(model, "Watch it", "Watching", (field == null || (typed ?: 0.0) > 0) && (kind != "agent" || prompt.trim().length >= 6), close) { api ->
         val rule = JsonObject(spec.rule + buildJsonObject {
@@ -150,7 +157,7 @@ private fun WatchForm(model: Model, about: List<StockRef>, all: Map<String, Watc
         })
         api.addWatch(buildJsonObject {
             put("kind", kind)
-            put("targets", strings(about.map { it.id }.ifEmpty { listOf("all") }))
+            put("targets", strings(about.map { it.id }.ifEmpty { listOf(if (own) "portfolio" else "all") }))
             put("rule", rule)
             put("every_minutes", every.toInt())
             put("loud", loud.toInt())

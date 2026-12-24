@@ -59,7 +59,7 @@ private fun AlertRow(model: Model, a: Alert) {
         }.semantics(mergeDescendants = true) { stateDescription = if (a.read) "Read" else "Unread" }.padding(vertical = 11.dp),
     ) {
         if (!a.read) {
-            Dot(Loft.duck, Modifier.padding(top = 7.dp))
+            Dot(Loft.look, Modifier.padding(top = 7.dp))
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f)) {

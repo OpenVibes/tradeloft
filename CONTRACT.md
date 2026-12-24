@@ -188,13 +188,13 @@ Kinds and their rules (from `/guide`):
 
 ## 8. News
 
-`GET /news?about=<id>|followed&q=&kind=news|filing&region=&limit=&before=<unix seconds>` (the `at` of the last story shown): `{"news": [Story]}`. Feeds: `GET /feeds`, `POST /feeds {"name","url","region"}`, `PATCH /feeds/{id} {"on"}` (owner).
+`GET /news?about=<id>|followed|portfolio&q=&kind=news|filing&region=&limit=&before=<unix seconds>` (the `at` of the last story shown): `{"news": [Story]}`. Feeds: `GET /feeds`, `POST /feeds {"name","url","region"}`, `PATCH /feeds/{id} {"on"}` (owner).
 
 ## 9. Agents
 
 - `GET /tasks?status=open`, `POST /tasks {"prompt","stocks","agent":"claude|codex|"}`, `GET /tasks/{id}`, `POST /tasks/{id}/cancel`.
 - Runner: `POST /tasks/claim {"worker","agents"}` → `{"task": Task|null}`, `POST /tasks/{id}/beat`, `POST /tasks/{id}/finish {"summary","failed"}`, `POST /tasks/{id}/note {"text"}`, `POST /tasks/{id}/release {"summary"}` (back to the queue, with the reason as a note). The script is at `/runner.py`.
-- MCP: `/mcp`, streamable HTTP, `Authorization: Bearer tlk_…`. 52 tools with a full key, 32 with a read key.
+- MCP: `/mcp`, streamable HTTP, `Authorization: Bearer tlk_…`. 59 tools with a full key, 34 with a read key.
 
 ## 10. Data sources and status
 
@@ -206,4 +206,25 @@ Kinds and their rules (from `/guide`):
 
 ## 11. Live updates
 
-`GET /events` is a server-sent event stream (cookie or Bearer). Each `data:` line is JSON with a `kind`: `prices {ids}`, `market`, `news {n}`, `alert {n, level, title, id}`, `read`, `task {id}`, `page {id}`, `comparison {id}`, `follow {ids}`, `picks`, `close {d}`. Fetch what changed; the event never carries the data itself.
+`GET /events` is a server-sent event stream (cookie or Bearer). Each `data:` line is JSON with a `kind`: `prices {ids}`, `market`, `news {n}`, `alert {n, level, title, id}`, `read`, `task {id}`, `page {id}`, `comparison {id}`, `follow {ids}`, `portfolio {ids}`, `picks`, `close {d}`. Fetch what changed; the event never carries the data itself.
+
+## 12. The portfolio
+
+What a person owns, written down by them or their agents. One list of trades; everything else is worked out from it. Shares are sold first in, first out, as Indian brokers count. Splits and bonuses change old quantities by themselves, and dividends count from the day after the purchase. Nothing here reaches a broker.
+
+`GET /portfolio` (one holding shown; `total` is in rupees, or in dollars when everything is American; `rate` is rupees for a dollar when both were added up; `beside` is the same money in the stock's own index since the same days, missing when the dates aren't known; `facts` are observations, never advice):
+```json
+{"total": {"currency": "INR", "count": 9, "value": 869126.01, "invested": 734438.94, "gain": 134687.07, "gain_pct": 18.34, "day": 15295.86, "day_pct": 1.79, "booked": 4563.33, "dividends": 5474.0}, "holdings": [{"id": "NSE:SUVARNA", "symbol": "SUVARNA", "name": "Suvarna Point Finance", "kind": "stock", "market": "IN", "currency": "INR", "sector": "Financial Services", "unit": "", "groups": ["nifty50", "nifty500"], "quote": {"price": 2869.54, "prev": 2875.0, "change": -5.460000000000036, "pct": -0.18991304347826254, "open": 2874.61, "high": 2911.11, "low": 2866.05, "volume": 63314.79656221955, "at": "2026-12-24T15:21:55Z", "age_s": 10, "source": "demo"}, "trend": {"state": "up", "word": "Uptrend", "since": "2026-09-29", "for": 5, "against": 2, "move": null}, "spark": [2934.5411, 2930.7873, 2869.54], "past": {"1W": 5.8, "1M": -1.7}, "quantity": 60.0, "average": 2460.1667, "invested": 147610.0, "value": 172172.4, "day": -327.6, "gain": 24562.4, "gain_pct": 16.64, "dividends": 480.0, "since": "2025-04-23", "beside": {"since": "2025-04-23", "yours_pct": 16.6, "market_pct": 11.7, "market": "NIFTY 50"}, "next": {"id": "NSE:SUVARNA", "d": "2026-12-28", "kind": "dividend", "title": "Dividend 14.00 a share", "url": "", "source": "demo"}, "notice": null, "news": {"up": 0, "down": 0, "flat": 2}, "weight": 19.8}], "sectors": [{"name": "Financial Services", "value": 291819.2, "weight": 33.6}, {"name": "Semiconductors", "value": 243269.21, "weight": 28.0}], "currencies": [{"currency": "INR", "value": 625856.8, "weight": 72.0}, {"currency": "USD", "value": 243269.21, "weight": 28.0}], "rate": 89.88, "facts": [{"kind": "size", "text": "LKSP alone is 28% of the money. If it falls by a tenth, the whole falls by 2.8%.", "ids": ["US:LKSP"]}, {"kind": "trend", "text": "NILVAN, OJAVI, MEGHVI are in a downtrend: 14% of the money.", "ids": ["NSE:NILVAN", "NSE:OJAVI", "NSE:MEGHVI"]}], "sold": [{"id": "NSE:OJAVI", "symbol": "OJAVI", "name": "Ojavi Pharma", "currency": "INR", "quantity": 15.0, "gain": 6333.33, "gain_pct": 37.8, "last": "2026-12-04", "all": false}], "when": "today", "session": {"state": "open", "label": "Demo market: invented companies, made-up prices", "next_open": null}}
+```
+- `GET /portfolio/history`: `{"currency", "market", "points": [[day, worth, paid, the same money in the market], …]}`, one point per trading day since the first purchase (every fifth day beyond two years), the last one with the prices of now.
+- `GET /portfolio/trades?stock=<id>`: `{"trades": [Trade]}`, newest first. No `date` means "owned already". `split` turns the shares of that day into today's.
+```json
+{"n": 12, "id": "NSE:OJAVI", "symbol": "OJAVI", "name": "Ojavi Pharma", "currency": "INR", "side": "sell", "date": "2026-12-04", "written_on": "2026-12-24T15:11:42Z", "quantity": 15.0, "price": 1539.2, "charges": 20.0, "note": "", "by": "Claude", "split": 1}
+```
+- `POST /portfolio/trades {"stock","side":"buy|sell","quantity","price","date":"YYYY-MM-DD"|"","charges","note"}`; `PATCH /portfolio/trades/{n}` with the fields that change; `DELETE /portfolio/trades/{n}`. Selling more than was held on that day is refused with a sentence.
+- `PUT /portfolio/holdings {"stock","quantity","average_price","note"}` replaces what is written down about a stock (0 removes it); `DELETE /portfolio/holdings/{id}`. All of it can be undone.
+- `POST /portfolio/import {"text"|"file": base64, "save": false, "replace": false}` reads a broker's CSV or Excel file, or lines like `HAL 25 4200`. Without `save` nothing is written down; the answer says how each line was read: `new`, `same`, `differs` (changed only with `replace`) or `problem`.
+```json
+{"kind": "trades", "rows": [{"text": "TAMRA 25 401", "id": "NSE:TAMRA", "symbol": "TAMRA", "name": "Tamra Copper", "quantity": 25.0, "price": 401.0, "date": null, "side": "buy", "state": "new", "note": "", "currency": "INR"}, {"text": "SUVARNA 65 2400", "id": "NSE:SUVARNA", "symbol": "SUVARNA", "name": "Suvarna Point Finance", "quantity": 65.0, "price": 2400.0, "date": null, "side": "buy", "state": "differs", "note": "Here it is 60 at 2,460.17", "currency": "INR"}, {"text": "NOSUCH 3 10", "id": null, "symbol": "", "name": "", "quantity": 3.0, "price": 10.0, "date": null, "side": "buy", "state": "problem", "note": "No stock, index or commodity is called 'NOSUCH'."}], "new": 2, "differs": 1, "same": 0, "problems": 1, "saved": 0}
+```
+- `GET /stocks/{id}` has `holding` (one holding with its `trades`, or null) and `GET /today` has `portfolio` (`value`, `day`, `day_pct`, `gain`, `movers`, or null). `GET /news?about=portfolio` is the news on what is owned. A watch takes `portfolio` as a target. The event is `portfolio {ids}`.

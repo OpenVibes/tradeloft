@@ -1,10 +1,19 @@
 import { $, $$, api, big, day, done, fields, html, node, num, on, pct, plural, raw, say, show, state, sure, when } from "../parts.js";
 import { ask } from "../core.js";
 
-const PARTS = [["sources", "Data sources"], ["feeds", "News feeds"], ["agents", "Agents and keys"], ["account", "Account"], ["activity", "Activity"], ["status", "Status"], ["method", "How it works things out"]];
-export default async function settings(el, [part = "sources"]) {
+const PARTS = [["look", "Appearance"], ["sources", "Data sources"], ["feeds", "News feeds"], ["agents", "Agents and keys"], ["account", "Account"], ["activity", "Activity"], ["status", "Status"], ["method", "How it works things out"]];
+export default async function settings(el, [part = "look"]) {
   show(el, html`<div class="shelf"><nav class="index" aria-label="Settings">${PARTS.map(([k, w]) => html`<a href="#/settings/${k}" ${k === part ? raw(`aria-current="page"`) : ""}>${w}</a>`)}</nav><div data-in style="max-width:860px"></div></div>`);
-  return (await ({ sources, feeds, agents, account, activity, status, method }[part] || sources)($("[data-in]", el))) || undefined;
+  return (await ({ look, sources, feeds, agents, account, activity, status, method }[part] || look)($("[data-in]", el))) || undefined;
+}
+const THEMES = [["loft", "Loft", "Deep teal, as a drawing floor at night"], ["white", "White", "Plain paper"], ["black", "Black", "Plain black, easy on the eyes and on phone batteries"], ["device", "Like my device", "White by day, black when it goes dark"]];
+async function look(el) {
+  const now = localStorage.theme || "loft", mini = (t) => html`<span class="mini" data-theme="${t}"><span><b>TATA</b><i class="up">+1.2%</i></span><svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20C14 22 20 10 34 13s18 8 30 1S86 8 100 3" fill="none" stroke="var(--chalk)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span><u></u><em></em></span></span>`;
+  show(el, html`<h1>Appearance</h1><p class="q" style="font-size:19px;margin:10px 0 26px">Kept on this device. Your phone has a setting of its own.</p>
+    <fieldset class="themes"><legend class="sr">Colours</legend>${THEMES.map(([k, w, about]) => html`<label><input type="radio" name="theme" value="${k}" ${k === now ? raw("checked") : ""}><span class="pair">${k === "device" ? html`${mini("white")}${mini("black")}` : mini(k)}</span><b>${w}</b><small class="q">${about}</small></label>`)}</fieldset>
+    <section><div class="prov" style="border:0"><div><h3>Simple look</h3><p class="q small">Only the figures: smaller headings, flat buttons, tables in place of tiles, no ducks, no curve and no motion. It works with every colour.</p></div><input type="checkbox" class="switch" role="switch" aria-label="Simple look" ${localStorage.simple === "1" ? raw("checked") : ""}></div></section>`);
+  $$("[name=theme]", el).forEach((r) => { r.onchange = () => { localStorage.theme = r.value; dispatchEvent(new Event("retheme")); }; });
+  $(".switch", el).onchange = (e) => { localStorage.simple = e.target.checked ? "1" : ""; dispatchEvent(new Event("retheme")); };
 }
 const WORDS = { working: "Working", ready: "Ready", "needs key": "Needs a key", trouble: "Trouble", off: "Off" };
 
@@ -30,7 +39,7 @@ async function feeds(el) {
 async function agents(el) {
   const ks = (await api("/keys")).keys, r = await api("/tasks"), url = location.origin;
   show(el, html`<h1>Agents and keys</h1><section><header><h2>API keys</h2><button class="btn" data-do="newKey">New key</button></header>${ks.length ? html`<table class="tb"><tbody>${ks.map((k) => html`<tr><td><b>${k.name}</b><br><span class="q small">${k.prefix}…, ${k.scope === "read" ? "may only read" : "may read and write"}</span></td><td class="q small">${k.last_used_at ? `used ${when(k.last_used_at)}` : "never used"}</td><td><button class="link small" data-do="dropKey" data-id="${k.id}">Remove</button></td></tr>`)}</tbody></table>` : html`<p class="q">None yet. Give each agent its own, so you can see who did what.</p>`}</section>
-    <section><header><h2>Give an agent the tools</h2></header><p class="q" style="margin-bottom:12px">52 tools over MCP: quotes, trends, horizons, comparisons, screens, news, pages, evidence, watches.</p><pre class="code">claude mcp add --transport http -s user tradeloft ${url}/mcp --header "Authorization: Bearer tlk_…"</pre><p class="q small" style="margin-top:9px">Any MCP client works: streamable HTTP at ${url}/mcp with the key as a Bearer token.</p></section>
+    <section><header><h2>Give an agent the tools</h2></header><p class="q" style="margin-bottom:12px">59 tools over MCP: quotes, trends, horizons, comparisons, screens, news, pages, evidence, watches, your portfolio.</p><pre class="code">claude mcp add --transport http -s user tradeloft ${url}/mcp --header "Authorization: Bearer tlk_…"</pre><p class="q small" style="margin-top:9px">Any MCP client works: streamable HTTP at ${url}/mcp with the key as a Bearer token.</p></section>
     <section><header><h2>Let a computer answer your questions</h2></header><p class="q" style="margin-bottom:12px">The runner is one small Python file. It takes questions from the queue and starts Claude Code or Codex on them.</p><pre class="code">curl -fsS ${url}/runner.py -o tradeloft-runner
 python3 tradeloft-runner --server ${url} --key-file ~/.config/tradeloft/key --agents claude,codex</pre>${r.workers.length ? html`<ul class="lines" style="margin-top:14px">${r.workers.map((w) => html`<li><span class="st ${w.here ? "working" : ""}">${w.name}: ${w.agents.join(", ")}</span><span class="q">${w.here ? "connected" : `last seen ${when(w.seen_at)}`}</span></li>`)}</ul>` : ""}</section>`);
   on({

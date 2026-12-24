@@ -1,3 +1,5 @@
 <resources>
     <color name="floor">#14343B</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
 </resources>

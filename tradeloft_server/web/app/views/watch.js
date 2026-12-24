@@ -1,6 +1,6 @@
 import { $, $$, api, ahead, C, P, day, done, duck, fields, finder, html, href, label, menu, node, num, on, pct, plural, raw, say, show, spark, state, sure, trend, way, when, low, minus } from "../parts.js";
 import { addWatch, askAgent, drawBatten, loadLists, newList } from "../parts.js";
-import { calm } from "../core.js";
+import { calm, simple } from "../core.js";
 import { drawStock } from "../chart.js";
 
 const ORDER = { up: 3, recovering: 2, weakening: 1, down: 0 };
@@ -15,7 +15,7 @@ const table = (xs) => html`<div class="scroll"><table class="tb"><thead><tr><th>
 export default async function watch(el, [n]) {
   await loadLists();
   const id = +n || state.lists[0].id;
-  let doc = await api(`/lists/${id}`), sort = localStorage.sort || "own", look = localStorage.look || "tiles", at = -1;
+  let doc = await api(`/lists/${id}`), sort = localStorage.sort || "own", look = localStorage.look || (simple() ? "table" : "tiles"), at = -1;
   const items = () => sort === "own" ? doc.items : [...doc.items].sort(SORT[sort][1]);
   const draw = () => {
     const xs = items(), up = xs.filter((x) => x.quote?.pct > 0.05).length, dn = xs.filter((x) => x.quote?.pct < -0.05).length;

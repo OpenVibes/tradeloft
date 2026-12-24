@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 @Composable
 private fun bent(horizons: List<Horizon>, market: String): List<Float> {
     val goals = horizons.map { Batten.lean(it, market) }
+    if (Loft.simple) return goals
     val springs = remember(goals.size) { goals.map { Animatable(0f) } }
     LaunchedEffect(goals) {
         springs.forEachIndexed { i, s -> launch { s.animateTo(goals[i], spring(dampingRatio = 0.55f, stiffness = 130f)) } }
@@ -86,6 +87,7 @@ fun battenWords(horizons: List<Horizon>): String =
 /** Just the curve, for places where the numbers stand beside it. */
 @Composable
 fun SmallBatten(horizons: List<Horizon>, market: String, modifier: Modifier = Modifier) {
+    if (Loft.simple) return
     val leans = bent(horizons, market)
     Canvas(modifier.fillMaxWidth().height(40.dp).semantics { contentDescription = battenWords(horizons) }) {
         level(size.height / 2)
@@ -103,7 +105,7 @@ fun BattenView(horizons: List<Horizon>, market: String, ducks: List<Duck> = empt
     val choose by rememberUpdatedState { i: Int -> picked = horizons[i.coerceIn(horizons.indices)].h }
     val flock = remember(ducks) { ducks.groupBy { it.horizon } }
 
-    Canvas(
+    if (!Loft.simple) Canvas(
         Modifier.fillMaxWidth().height(190.dp)
             .semantics { contentDescription = battenWords(horizons) + " " + Words.plural(ducks.size, "reason holds it", "reasons hold it") + "." }
             .pointerInput(horizons.size) { detectTapGestures { choose((it.x / size.width * horizons.size).toInt()) } },
@@ -131,7 +133,7 @@ fun BattenView(horizons: List<Horizon>, market: String, ducks: List<Duck> = empt
                 val drop = if (d.status == "lifted") 11.dp.toPx() else 0f
                 val y = curve.at(cx) + 7.dp.toPx() + row * 17.dp.toPx() + drop
                 val color = when (d.status) {
-                    "slipping" -> Loft.duck
+                    "slipping" -> Loft.look
                     "lifted" -> Loft.edge
                     else -> Loft.chalk
                 }
@@ -143,7 +145,7 @@ fun BattenView(horizons: List<Horizon>, market: String, ducks: List<Duck> = empt
         horizons.forEachIndexed { i, h ->
             val on = i == at
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp))
+                Modifier.weight(1f).clip(if (Loft.simple) Rounded else RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp))
                     .background(if (on) Loft.panel else Loft.floor)
                     .selectable(selected = on, role = Role.Tab) { picked = h.h }
                     .semantics { contentDescription = "${Words.horizon(h.h)}: ${h.word}" }
@@ -156,7 +158,7 @@ fun BattenView(horizons: List<Horizon>, market: String, ducks: List<Duck> = empt
         }
     }
     HorizonStory(horizons[at], Modifier.padding(top = 10.dp))
-    if (ducks.isNotEmpty()) Hint("Filled ducks speak for it, outlined ones against. A yellow one is slipping.", Modifier.padding(top = 8.dp))
+    if (ducks.isNotEmpty() && !Loft.simple) Hint("Filled ducks speak for it, outlined ones against. A coloured one is slipping.", Modifier.padding(top = 8.dp))
 }
 
 /** One horizon in words: what it says, how sure, the range and the reasons. */

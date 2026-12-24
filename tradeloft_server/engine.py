@@ -21,6 +21,15 @@ from .sources.net import SourceError
 from .swing import clock
 
 
+def grouped(v: float, cur: str) -> str:
+    """12,34,567 for rupees, 1,234,567 for dollars; no paise."""
+    n = f"{v:.0f}"
+    if cur != "INR" or len(n) <= 3:
+        return f"{v:,.0f}"
+    head, tail = n[:-3], n[-3:]
+    return ",".join([head[max(0, k - 2):k] for k in range(len(head), 0, -2)][::-1]) + "," + tail
+
+
 class Engine:
     def __init__(self, loft: Research, picks: Picks, agents: Agents) -> None:
         self.loft, self.picks, self.agents = loft, picks, agents
@@ -221,6 +230,8 @@ class Engine:
         lines = [d["regime"]["text"], ""]
         tape = ", ".join(f"{x['name']} {x['quote']['pct']:+.1f}%" for x in L.tiles(TAPE) if x["quote"] and x["quote"]["pct"] is not None and x["id"] in ("IDX:NIFTY50", "IDX:SP500", "IDX:NASDAQ", "DRV:BRENT", "DRV:GOLD", "DRV:USDINR"))
         lines += [tape, ""]
+        if p := d["portfolio"]:
+            lines += ["## What you own", self.owned(p), ""]
         if d["drivers"]:
             lines.append("## From outside")
             lines += [f"- **{x['name']}** {x['week_pct']:+.1f}% in a week. Usually: " + ", ".join(f"{low(z['name'])} {z['usual_pct']:+.1f}%" for z in x["links"][:9] if z["direct"]) for x in d["drivers"]] + [""]
@@ -249,10 +260,22 @@ class Engine:
         L.watches.alert(None, f"Your {name} note is ready", d["regime"]["text"], None, f"note|{name}|{t.date()}", f"#/page/{p['slug']}", "note", "today")
         return p
 
+    @staticmethod
+    def owned(p: dict[str, Any]) -> str:
+        """The portfolio in two sentences."""
+        sign = {"INR": "₹", "USD": "$"}
+        money = lambda v, cur, plus=False: ("−" if v < 0 else "+" if plus else "") + sign[cur] + grouped(abs(v), cur)  # noqa: E731
+        t = f"{money(p['value'], p['currency'])} in {p['count']} {'holding' if p['count'] == 1 else 'holdings'}"
+        if p["day"] is not None:
+            t += f", {money(p['day'], p['currency'], True)} ({p['day_pct'] or 0:+.1f}%) {p['when']}"
+        if p["gain_pct"] is not None:
+            t += f". Against what you paid: {money(p['gain'], p['currency'], True)} ({p['gain_pct']:+.1f}%)"
+        return t + (". Moved it most: " + ", ".join(f"{x['name']} {money(x['day'], x['currency'], True)}" for x in p["movers"]) if p["movers"] else "") + "."
+
     def tidy(self) -> int:
         t = time.time()
         self.db.x("DELETE FROM ticks WHERE at<?", (t - 12 * 86400,))
-        self.db.x("DELETE FROM news WHERE at<? AND n NOT IN (SELECT n FROM news_links WHERE target IN (SELECT id FROM list_items))", (t - 60 * 86400,))
+        self.db.x("DELETE FROM news WHERE at<? AND n NOT IN (SELECT n FROM news_links WHERE target IN (SELECT id FROM list_items UNION SELECT id FROM trades WHERE trashed_at IS NULL))", (t - 60 * 86400,))
         self.db.x("DELETE FROM news WHERE at<?", (t - 400 * 86400,))
         self.db.x("DELETE FROM alerts WHERE at<? AND read_at IS NOT NULL", (t - 120 * 86400,))
         return self.db.x("DELETE FROM activity WHERE t<?", (t - 400 * 86400,)).rowcount

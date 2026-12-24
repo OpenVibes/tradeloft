@@ -1,8 +1,8 @@
 // Everything drawn by hand: small price lines, the trend words, the batten with its ducks, bars and triangles.
 import { html, raw, node, $, $$, pct, num, calm } from "./core.js";
 
-export const SERIES = ["#3f97f0", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#c9785a"];
-export const TREND = { up: "#6fe3b0", weakening: "#d8bd7f", recovering: "#8cc4dc", down: "#ff7f6b", none: "#5d8087" };
+export const SERIES = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `var(--s${i})`);
+export const TREND = { up: "var(--up)", weakening: "var(--weak)", recovering: "var(--back)", down: "var(--down)", none: "var(--none)" };
 export const WORD = { up: "Uptrend", weakening: "Uptrend weakening", recovering: "Recovering", down: "Downtrend", none: "No clear trend" };
 const CURVE = { up: "M2 11C8 10.500 14 8 22 2", weakening: "M2 11C8 4 14 1 22 6", recovering: "M2 3C8 11 14 12.500 22 7", down: "M2 2C10 2.500 16 5 22 11", none: "M2 7C8 5 16 9 22 7" };
 
@@ -20,7 +20,7 @@ export function spark(pts, o = {}) {
   if (a.length < 2) return html`<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"></svg>`;
   const lo = Math.min(...a), hi = Math.max(...a), k = (hi - lo) || 1, pad = 3;
   const xy = a.map((v, i) => [pad + (i / (a.length - 1)) * (w - pad * 2 - 2), pad + (1 - (v - lo) / k) * (h - pad * 2)]);
-  const end = xy.at(-1), c = o.color || TREND[o.trend] || "#f3ecdc";
+  const end = xy.at(-1), c = o.color || TREND[o.trend] || "var(--chalk)";
   return html`<svg class="spark" viewBox="0 0 ${w} ${h}" width="${o.fluid ? "100%" : w}" height="${h}" preserveAspectRatio="none" aria-hidden="true"><path d="M${raw(xy.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L"))}" fill="none" stroke="${c}" stroke-width="1.800" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${o.fluid ? "" : html`<circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="2.600" fill="${c}"/>`}</svg>`;
 }
 

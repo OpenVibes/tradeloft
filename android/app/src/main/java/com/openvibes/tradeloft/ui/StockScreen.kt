@@ -33,7 +33,7 @@ import com.openvibes.tradeloft.logic.realMinus
 
 @Composable
 fun StockScreen(model: Model, id: String) {
-    val page = loadKept(model, id, on = setOf("close", "page")) { it.stock(id) }
+    val page = loadKept(model, id, on = setOf("close", "page", "portfolio")) { it.stock(id) }
     var following by remember { mutableStateOf(false) }
     val s = page.value
     Column {
@@ -57,14 +57,20 @@ private fun ColumnScope.StockBody(model: Model, s: StockPage) {
     var own by remember(x.id) { mutableStateOf<List<Horizon>?>(null) }
     KeepCurrent(model, remember(s) { listOf(x.id) + s.peers.map { it.id } })
     Top(model, s)
-    Actions(model, s)
+    var writing by remember { mutableStateOf<String?>(null) }
+    s.holding?.let { h -> HoldingPart(model, h) { writing = it } }
+    Actions(model, s) { writing = "have" }
+    writing?.let { kind ->
+        val close = { writing = null }
+        if (kind == "past") TradesSheet(model, x, close) else OwnSheet(model, x, s.holding, kind, close)
+    }
     ChartPart(model, s)
     TrendPart(s.trend)
 
     val view = s.view
     if (view != null) {
-        SectionTitle("Six horizons, one curve")
-        Hint("Higher is better than a typical stock. Tap a point for its reasons.", Modifier.padding(bottom = 4.dp))
+        SectionTitle(if (Loft.simple) "Six horizons" else "Six horizons, one curve")
+        Hint(if (Loft.simple) "Tap one for its reasons." else "Higher is better than a typical stock. Tap a point for its reasons.", Modifier.padding(bottom = 4.dp))
         BattenView(own?.let { view.horizons.take(4) + it } ?: view.horizons, x.market, s.ducks)
         view.horizons.firstOrNull { it.h == "5Y" }?.case?.let { NeedsPart(model, x, view.horizons.takeLast(2), s.company) { changed -> own = changed } }
     } else {
@@ -124,7 +130,7 @@ private fun Top(model: Model, s: StockPage) {
     if (s.trend.state != "none") {
         TrendWord(s.trend.state, s.trend.word, s.trend.since?.let { " since ${Times.day(it)}" }.orEmpty(), Type.body, Modifier.padding(top = 8.dp))
     }
-    s.notice?.let { Banner(it.text, if (it.level == "watch") Loft.down else Loft.duck) }
+    s.notice?.let { Banner(it.text, if (it.level == "watch") Loft.down else Loft.look) }
     if (s.explain.text.isNotBlank()) Text(realMinus(s.explain.text), style = Type.body, modifier = Modifier.padding(top = 10.dp))
     val stories = s.explain.stories.take(2)
     if (stories.isNotEmpty()) {
@@ -136,7 +142,7 @@ private fun Top(model: Model, s: StockPage) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Actions(model: Model, s: StockPage) {
+private fun Actions(model: Model, s: StockPage, own: () -> Unit) {
     val x = s.instrument
     var watching by remember { mutableStateOf(false) }
     var comparing by remember { mutableStateOf(false) }
@@ -144,6 +150,7 @@ private fun Actions(model: Model, s: StockPage) {
         Btn("Ask an agent", { model.open(Place.Ask(listOf(StockRef(x.id, x.symbol, x.name)))) }, look = Look.Main)
         Btn("Watch this", { watching = true })
         Btn("Compare with", { comparing = true })
+        if (s.holding == null && (x.kind == "stock" || x.kind == "etf")) Btn("I own this", own)
     }
     if (watching) WatchSheet(model, listOf(StockRef(x.id, x.symbol, x.name))) { watching = false }
     if (comparing) StockPicker(model, "Compare ${Words.label(x)} with", { comparing = false }) { if (it.id != x.id) model.open(Place.Compare(listOf(x.id, it.id))) }

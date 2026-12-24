@@ -411,6 +411,7 @@ A usual effect is an average. In one week out of three the stock went the other 
     for h, level, kind, i, title, body, link in al:
         db.x("INSERT INTO alerts(at,level,kind,id,title,body,link,key,read_at) VALUES(?,?,?,?,?,?,?,?,?)", (ago(hours=h), level, kind, i, title, body, link, f"demo|{title}", ago(hours=h - 1) if h > 10 else None))
 
+    owned(s, last)
     past_picks(s, last, now)
     for lens in ("swing", "year"):
         s.picks.choose(lens)
@@ -421,6 +422,18 @@ A usual effect is an average. In one week out of three the stock went the other 
     db.x("INSERT INTO providers(id,secret,hint,on_,ok_at,day,calls,ms) VALUES('finnhub',?,'…k3Qp',1,?,?,412,180) ON CONFLICT(id) DO NOTHING", (L.m.vault.lock("made-up-key"), now - 40, datetime.now(timezone.utc).strftime("%Y-%m-%d")))
     for pid, calls, ms in (("nse", 1310, 240), ("yahoo", 388, 210), ("feeds", 960, 330), ("google", 74, 410)):
         db.x("INSERT INTO providers(id,on_,ok_at,day,calls,ms) VALUES(?,1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET ok_at=excluded.ok_at, day=excluded.day, calls=excluded.calls, ms=excluded.ms", (pid, now - 20, datetime.now(timezone.utc).strftime("%Y-%m-%d"), calls, ms))
+
+
+def owned(s: Any, last: date) -> None:
+    """Maya's invented portfolio: bought over two years, a little sold, one holding whose dates she no longer knows."""
+    p, db = s.loft.portfolio, s.db
+    for i, back, qty, who, note in (("NSE:SUVARNA", 610, 40, MAYA, ""), ("NSE:KESARBK", 540, 70, MAYA, ""), ("NSE:ARANYOIL", 455, 320, MAYA, "For the dividend"), ("NSE:TEJORA", 390, 14, MAYA, ""), ("NSE:RANGORA", 330, 20, MAYA, ""), ("US:LKSP", 300, 12, CLAUDE, "From the statement of March"),
+                                    ("NSE:OJAVI", 262, 45, MAYA, ""), ("NSE:QUILLON", 214, 16, MAYA, ""), ("NSE:SUVARNA", 142, 20, MAYA, "Added after results"), ("NSE:MEGHVI", 96, 9, MAYA, ""), ("NSE:RANGORA", 47, -20, MAYA, "The reason I bought it was gone"), ("NSE:OJAVI", 19, -15, CLAUDE, "")):
+        day = (last - timedelta(days=back)).isoformat()
+        b = db.one("SELECT d,c FROM bars WHERE id=? AND d<=? ORDER BY d DESC LIMIT 1", (i, day))
+        p._insert(who, i, "buy" if qty > 0 else "sell", abs(qty), round(b["c"], 1), b["d"], 20 if i.startswith("NSE") else 0, note)
+    p.reset()
+    p.hold(CLAUDE, "NILVAN", 500, 86.4, "Held since before the split of the family account")
 
 
 def past_picks(s: Any, last: date, now: float) -> None:

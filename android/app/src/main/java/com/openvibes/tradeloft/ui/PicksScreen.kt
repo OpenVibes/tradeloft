@@ -134,7 +134,7 @@ private fun PickCard(model: Model, p: Pick, capital: Int, changeAmount: () -> Un
                 ChangeText(model, p.id, p.quote)
             }
         }
-        p.now?.let { Banner("${it.text}.", if (it.state == "off") Loft.down else Loft.duck) }
+        p.now?.let { Banner("${it.text}.", if (it.state == "off") Loft.down else Loft.look) }
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TrendWord(p.trend, modifier = Modifier.weight(1f))
             Spark(p.spark, Modifier.width(110.dp).height(34.dp))

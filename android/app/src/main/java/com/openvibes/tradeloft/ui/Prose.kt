@@ -75,7 +75,7 @@ private fun Piece(model: Model, block: Block) {
 @Composable
 private fun Inline(model: Model, text: String, style: TextStyle, modifier: Modifier = Modifier) {
     val browse = rememberBrowser(model)
-    val set = remember(text) {
+    val set = remember(text, Loft.skin) {
         inline(text) { link ->
             val place = Links.place(link)
             if (place != null) openPlace(model, place) else browse(link)

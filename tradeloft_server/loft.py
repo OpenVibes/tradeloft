@@ -17,6 +17,7 @@ from .config import Settings
 from .db import DB, Actor, Conflict, Invalid, NotFound, iso, jdump, jload
 from .market import BENCH, IST, Market
 from .news import News
+from .portfolio import Portfolio
 from .watch import Watches, session_words
 
 SECTORS = ["BANKNIFTY", "NIFTYIT", "NIFTYFIN", "NIFTYAUTO", "NIFTYPHARMA", "NIFTYFMCG", "NIFTYMETAL", "NIFTYENERGY", "NIFTYREALTY", "NIFTYPSUBANK", "NIFTYINFRA", "NIFTYCONSUM"]
@@ -37,6 +38,7 @@ class Loft:
         self._exp: dict[str, tuple[float, dict[str, Any]]] = {}
         if not db.val("SELECT 1 FROM lists LIMIT 1"):
             db.x("INSERT INTO lists(name,created_at) VALUES('Watchlist',?)", (time.time(),))
+        self.portfolio = Portfolio(self)
         self.watches = Watches(db, m, self)
         self.agents: Any = None                     # set by the app
         self.picks: Any = None
@@ -111,7 +113,9 @@ class Loft:
         self.db.x("UPDATE list_items SET note=? WHERE list=? AND id=?", (note.strip()[:300], which, id_))
 
     def followed(self, which: int | None = None) -> list[str]:
-        return [r["id"] for r in self.db.q("SELECT i.id, MIN(i.pos) AS p FROM list_items i JOIN lists l ON l.id=i.list WHERE l.trashed_at IS NULL AND (? IS NULL OR i.list=?) GROUP BY i.id ORDER BY MIN(l.pos), p", (which, which))]
+        """What is on a list; without one, everything on any list and everything in the portfolio."""
+        ids = [r["id"] for r in self.db.q("SELECT i.id, MIN(i.pos) AS p FROM list_items i JOIN lists l ON l.id=i.list WHERE l.trashed_at IS NULL AND (? IS NULL OR i.list=?) GROUP BY i.id ORDER BY MIN(l.pos), p", (which, which))]
+        return ids if which is not None else list(dict.fromkeys(ids + self.portfolio.held()))
 
     # ------------------------------------------------------------ one instrument
 
@@ -270,7 +274,7 @@ class Loft:
         return {"instrument": self.m.out(r), "quote": self.m.quote(i), "trend": self.trend(i, live=True), "view": view, "company": comp, "peers": self.peers(i, comp) if r["kind"] == "stock" else [],
                 "explain": self.explain(i), "news": self.news.list([i], limit=14), "ripple": ripple.for_stock(self.m, i), "next": self.m.events(i, today, None, 6), "past_events": self.m.events(i, None, today, 400)[-8:][::-1],
                 "ducks": ducks, "on_lists": [x["list"] for x in self.db.q("SELECT list FROM list_items WHERE id=?", (i,))], "alerts": self.watches.alerts(6, id_=i),
-                "pages": self.pages_about(i), "decisions": self.decisions(i), "why_it_matters": self.reach(i), "notice": self.m.notice(r)}
+                "pages": self.pages_about(i), "decisions": self.decisions(i), "why_it_matters": self.reach(i), "notice": self.m.notice(r), "holding": self.portfolio.one(i)}
 
     def reach(self, id_: str) -> list[dict[str, Any]]:
         """For a commodity or a foreign index: the Indian sectors it moves."""
@@ -477,7 +481,7 @@ class Loft:
         return {"since": iso(prev), "session": self.session(), "regime": self.regime(), "tape": self.tiles(TAPE[:3] + ["DRV:BRENT", "DRV:USDINR", "IDX:SP500"]),
                 "turns": [{"id": t["id"], "name": names[t["id"]]["name"], "symbol": names[t["id"]]["symbol"], "d": t["d"], "was": t["was"], "state": t["state"], "word": trend.WORDS[t["state"]], "price": t["price"]} for t in turns],
                 "moved": moved[:8], "news": news, "coming": coming, "alerts": self.watches.alerts(12, unread=True), "drafts": [{"id": d["id"], "slug": d["slug"], "title": d["title"], "kind": d["kind"], "by": d["by_"], "at": iso(d["updated_at"])} for d in drafts],
-                "slipping": self.slipping(), "drivers": [d for d in ripple.drivers(self.m) if d["size"] >= 0.8][:4], "following": len(ids), "quiet": len(quiet), "tasks": self.agents.list("open") if self.agents else []}
+                "slipping": self.slipping(), "drivers": [d for d in ripple.drivers(self.m) if d["size"] >= 0.8][:4], "following": len(ids), "quiet": len(quiet), "tasks": self.agents.list("open") if self.agents else [], "portfolio": self.portfolio.brief()}
 
     # filled in by research.py
     def ducks(self, id_: str) -> list[dict[str, Any]]:

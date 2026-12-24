@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-enum class Tab(val title: String) { Today("Today"), Watchlist("Watchlist"), Picks("Picks"), Research("Research"), You("You") }
+enum class Tab(val title: String) { Today("Today"), Watchlist("Watchlist"), Portfolio("Portfolio"), Picks("Picks"), You("You") }
 
 /** A page opened on top of a tab. */
 sealed interface Place {
@@ -46,6 +46,7 @@ sealed interface Place {
     data class Task(val id: Int) : Place
     data object Watches : Place
     data object Market : Place
+    data object Research : Place
     data object Settings : Place
 }
 
@@ -71,6 +72,22 @@ class Model(application: Application) : AndroidViewModel(application) {
     val places = mutableStateListOf<Place>()
     var lens by mutableStateOf("swing")
     var researchPart by mutableStateOf("pages")
+
+    /** The colours and the look, kept on this phone. */
+    var theme by mutableStateOf(app.store.theme)
+        private set
+    var simple by mutableStateOf(app.store.simple)
+        private set
+
+    fun wear(theme: String) {
+        this.theme = theme
+        app.store.theme = theme
+    }
+
+    fun simplify(on: Boolean) {
+        simple = on
+        app.store.simple = on
+    }
 
     var unread by mutableIntStateOf(0)
         private set
@@ -109,14 +126,15 @@ class Model(application: Application) : AndroidViewModel(application) {
         if (!signedIn) return
         val head = where.substringBefore(':')
         val rest = where.substringAfter(':', "")
-        fun under(under: Tab, place: Place) {
+        fun under(under: Tab, vararg on: Place) {
             show(under)
-            open(place)
+            on.forEach(::open)
         }
         when (head) {
             "today" -> show(Tab.Today)
             "alerts" -> under(Tab.Today, Place.Alerts)
             "watchlist" -> show(Tab.Watchlist)
+            "portfolio" -> show(Tab.Portfolio)
             "stock" -> under(Tab.Watchlist, Place.Stock(rest))
             "plan" -> {
                 under(Tab.Watchlist, Place.Stock(rest))
@@ -131,12 +149,12 @@ class Model(application: Application) : AndroidViewModel(application) {
             "record" -> under(Tab.Picks, Place.Record)
             "research", "decisions" -> {
                 researchPart = if (head == "decisions") "decisions" else "pages"
-                show(Tab.Research)
+                under(Tab.You, Place.Research)
             }
-            "page" -> first(rest, { api.pages().latest().pages.firstOrNull()?.slug }) { under(Tab.Research, Place.Read(it)) }
-            "collection" -> first(rest, { api.collections().firstOrNull()?.slug }) { under(Tab.Research, Place.Folder(it)) }
+            "page" -> first(rest, { api.pages().latest().pages.firstOrNull()?.slug }) { under(Tab.You, Place.Research, Place.Read(it)) }
+            "collection" -> first(rest, { api.collections().firstOrNull()?.slug }) { under(Tab.You, Place.Research, Place.Folder(it)) }
             "comparison" -> first(rest, { api.comparisons().firstOrNull()?.id?.toString() }) { ref ->
-                ref.toIntOrNull()?.let { under(Tab.Research, Place.Saved(it)) }
+                ref.toIntOrNull()?.let { under(Tab.You, Place.Research, Place.Saved(it)) }
             }
             "you" -> show(Tab.You)
             "ask" -> under(Tab.You, Place.Ask())

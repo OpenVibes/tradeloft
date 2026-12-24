@@ -2,7 +2,9 @@ package com.openvibes.tradeloft
 
 import android.Manifest
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,12 +14,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.lifecycleScope
 import com.openvibes.tradeloft.data.tidyAddress
 import com.openvibes.tradeloft.service.FeedWorker
+import com.openvibes.tradeloft.ui.Loft
 import com.openvibes.tradeloft.ui.LoftTheme
 import com.openvibes.tradeloft.ui.Model
 import com.openvibes.tradeloft.ui.Root
+import com.openvibes.tradeloft.ui.Skin
+import com.openvibes.tradeloft.ui.skinOf
+import com.openvibes.tradeloft.ui.skins
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -27,11 +34,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
-        enableEdgeToEdge(bars, bars)
+        dress(skinOf(model.theme, resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES))
         setContent {
             LaunchedEffect(model.signedIn) { if (model.signedIn) askForNotifications() }
-            LoftTheme { Root(model) }
+            LoftTheme(model.theme, model.simple) {
+                val skin = Loft.skin
+                LaunchedEffect(skin) { dress(skin) }
+                Root(model)
+            }
         }
         if (savedInstanceState == null) handle(intent)
     }
@@ -39,6 +49,22 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
+    }
+
+    /** The bars, what is behind the page, and the picture the app starts with next time. */
+    private fun dress(skin: Skin) {
+        val bars = if (skin.light) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
+        window.setBackgroundDrawable(ColorDrawable(skin.floor.toArgb()))
+        if (Build.VERSION.SDK_INT >= 31) {
+            splashScreen.setSplashScreenTheme(
+                when (skin) {
+                    skins["white"] -> R.style.Theme_Tradeloft_White
+                    skins["black"] -> R.style.Theme_Tradeloft_Black
+                    else -> R.style.Theme_Tradeloft
+                },
+            )
+        }
     }
 
     /** Asked once, right after signing in; afterwards the settings offer it. */
@@ -68,6 +94,8 @@ class MainActivity : ComponentActivity() {
                     model.say(e.message)
                 }
             }
+            intent.getStringExtra("test_theme")?.let(model::wear)
+            intent.getStringExtra("test_simple")?.let { model.simplify(it == "1") }
             (intent.getStringExtra("test_open") ?: where)?.let(model::go)
             if (intent.getStringExtra("test_feed") == "1") FeedWorker.once(applicationContext)
         }

@@ -82,13 +82,13 @@ val Side = 16.dp
 @Composable
 fun Btn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, look: Look = Look.Plain, enabled: Boolean = true, icon: ImageVector? = null) {
     val ink = when (look) {
-        Look.Main -> Loft.floor
+        Look.Main -> Loft.onButton
         Look.Danger -> Loft.down
         Look.Plain -> Loft.chalk
     }
     Row(
-        modifier.alpha(if (enabled) 1f else 0.5f).clip(Rounded).background(if (look == Look.Main) Loft.duck else Loft.panel)
-            .border(1.dp, if (look == Look.Main) Loft.duck else Loft.line, Rounded)
+        modifier.alpha(if (enabled) 1f else 0.5f).clip(Rounded).background(if (look == Look.Main) Loft.button else if (Loft.simple) Loft.floor else Loft.panel)
+            .border(1.dp, if (look == Look.Main) Loft.button else Loft.line, Rounded)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
@@ -111,7 +111,7 @@ fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, c
 }
 
 @Composable
-fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp = 14.dp, color: Color = Loft.panel, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp = 14.dp, color: Color = if (Loft.simple) Loft.floor else Loft.panel, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxWidth().clip(Rounded).background(color).border(1.dp, Loft.line, Rounded)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -249,8 +249,8 @@ fun Hint(text: String, modifier: Modifier = Modifier, color: Color = Loft.quiet)
 @Composable
 fun Empty(title: String, text: String = "", modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        DuckMark(Modifier.size(width = 45.dp, height = 30.dp), Loft.quiet)
-        Text(title, style = Type.name, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+        if (!Loft.simple) DuckMark(Modifier.padding(bottom = 12.dp).size(width = 45.dp, height = 30.dp), Loft.quiet)
+        Text(title, style = Type.name, textAlign = TextAlign.Center)
         if (text.isNotBlank()) Text(text, style = Type.body, color = Loft.quiet, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(14.dp))
         action()
@@ -290,7 +290,7 @@ fun OpenRow(title: String, detail: String? = null, onClick: (() -> Unit)?, icon:
             Spacer(Modifier.width(14.dp))
         }
         if (attention) {
-            Dot(Loft.duck)
+            Dot(Loft.look)
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -323,7 +323,7 @@ fun Fact(label: String, value: String, modifier: Modifier = Modifier, detail: St
 @Composable
 fun Tag(text: String, color: Color = Loft.quiet, modifier: Modifier = Modifier) {
     Text(
-        text, style = Type.tiny, color = if (color == Loft.duck) Loft.duck else Loft.chalk,
+        text, style = Type.tiny, color = if (color == Loft.look) Loft.look else Loft.chalk,
         modifier = modifier.border(1.dp, color, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
     )
 }
@@ -375,7 +375,7 @@ fun Sheet(title: String, close: () -> Unit, content: @Composable ColumnScope.() 
     ModalBottomSheet(
         onDismissRequest = close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Loft.panel,
+        containerColor = Loft.sheet,
         contentColor = Loft.chalk,
         shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp),
         tonalElevation = 0.dp,

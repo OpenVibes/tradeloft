@@ -17,8 +17,10 @@ import com.openvibes.tradeloft.data.Page
 import com.openvibes.tradeloft.data.PickRecord
 import com.openvibes.tradeloft.data.Picks
 import com.openvibes.tradeloft.data.Plan
+import com.openvibes.tradeloft.data.Portfolio
 import com.openvibes.tradeloft.data.Provider
 import com.openvibes.tradeloft.data.Quote
+import com.openvibes.tradeloft.data.ReadIn
 import com.openvibes.tradeloft.data.Ripple
 import com.openvibes.tradeloft.data.RippleTest
 import com.openvibes.tradeloft.data.Sector
@@ -27,6 +29,7 @@ import com.openvibes.tradeloft.data.Story
 import com.openvibes.tradeloft.data.AgentTask
 import com.openvibes.tradeloft.data.Tile
 import com.openvibes.tradeloft.data.Today
+import com.openvibes.tradeloft.data.Trade
 import com.openvibes.tradeloft.data.Trend
 import com.openvibes.tradeloft.data.Version
 import com.openvibes.tradeloft.data.View
@@ -47,7 +50,7 @@ class ContractTest {
     private inline fun <reified T> whole(n: Int): T = LoftJson.decodeFromJsonElement(lines[n - 1])
     private inline fun <reified T> part(n: Int, key: String): T = LoftJson.decodeFromJsonElement(lines[n - 1].getValue(key))
 
-    @Test fun `there are as many samples as this test reads`() = assertEquals(28, lines.size)
+    @Test fun `there are as many samples as this test reads`() = assertEquals(31, lines.size)
 
     @Test fun quote() {
         val q = whole<Quote>(1)
@@ -169,6 +172,16 @@ class ContractTest {
     }
 
     @Test fun decision() = assertTrue(whole<Decision>(27).reason.isNotBlank())
+
+    @Test fun portfolio() {
+        val p = whole<Portfolio>(29)
+        assertEquals("NIFTY 50", p.holdings.single().beside!!.market)
+        assertTrue(p.total.value > 0 && p.rate!! > 0)
+        val t = whole<Trade>(30)
+        assertEquals("sell", t.side)
+        assertNotNull(t.date)
+        assertEquals(listOf("new", "differs", "problem"), whole<ReadIn>(31).rows.map { it.state })
+    }
 
     @Test fun provider() = assertTrue(whole<Provider>(28).name.isNotBlank())
 }

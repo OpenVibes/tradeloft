@@ -37,6 +37,25 @@ class Store(context: Context) {
         get() = prefs.getInt("list", 0)
         set(value) = prefs.edit { putInt("list", value) }
 
+    /** loft, white, black, or device: whatever the phone uses at the moment. */
+    var theme: String
+        get() = prefs.getString("theme", "loft").orEmpty()
+        set(value) = prefs.edit { putString("theme", value) }
+
+    /** Only the figures. */
+    var simple: Boolean
+        get() = prefs.getBoolean("simple", false)
+        set(value) = prefs.edit { putBoolean("simple", value) }
+
+    /** How the portfolio is sorted, and how far back its line goes. */
+    var ownSort: String
+        get() = prefs.getString("own_sort", "size").orEmpty()
+        set(value) = prefs.edit { putString("own_sort", value) }
+
+    var ownSpan: String
+        get() = prefs.getString("own_span", "All").orEmpty()
+        set(value) = prefs.edit { putString("own_span", value) }
+
     /** What a person would put into one trade. */
     var capital: Int
         get() = prefs.getInt("capital", 100_000)

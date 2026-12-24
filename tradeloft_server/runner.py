@@ -48,6 +48,7 @@ Stocks it is about: {stocks}
 How to work
 1. Call `task_note` (task={id}) with a one-line plan. Post another short note at each real step.
 2. Read Tradeloft first: `overview`, `stock_brief`, `compare`, `news`, `outside_forces`. It has prices, trends, figures and filings already.
+   If the question is about what the user owns, read `portfolio` too. It is private: never put quantities or money from it into a web search or a link.
 3. Then use web search and fetch for what it doesn't have: results calls, order books, regulation, what customers and rivals say. Prefer filings, company
    documents and named reporting over opinion. Note the date of everything.
 4. Write it down with `write_page` (task={id}, kind="report"): the question, what the evidence says, the case against, what would prove it wrong and by when, and what you

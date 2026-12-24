@@ -2,4 +2,11 @@
     <style name="Theme.Tradeloft" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/floor</item>
     </style>
+    <!-- For the picture the app starts with, in the colours chosen in its settings. -->
+    <style name="Theme.Tradeloft.White" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/white</item>
+    </style>
+    <style name="Theme.Tradeloft.Black">
+        <item name="android:windowBackground">@color/black</item>
+    </style>
 </resources>

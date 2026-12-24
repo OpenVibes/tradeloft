@@ -22,7 +22,7 @@ import com.openvibes.tradeloft.logic.realMinus
 @Composable
 fun ResearchScreen(model: Model) {
     Column {
-        Header("Research") {
+        Header("Research", model::back) {
             IconBtn(Icons.Search, "Search", { model.open(Place.Search) })
             IconBtn(Icons.Edit, "Write a page", { model.open(Place.Write(null)) })
         }

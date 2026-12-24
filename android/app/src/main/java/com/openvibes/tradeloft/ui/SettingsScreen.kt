@@ -3,11 +3,20 @@ package com.openvibes.tradeloft.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,7 +26,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -32,11 +45,60 @@ fun SettingsScreen(model: Model) {
     Column {
         Header("Settings", model::back)
         ScrollPage {
+            Appearance(model)
             Notifications(model)
             Sources(model)
             Account(model)
             About(model)
         }
+    }
+}
+
+private val themes = listOf(
+    "loft" to ("Loft" to "Deep teal, as a drawing floor at night"),
+    "white" to ("White" to "Plain paper"),
+    "black" to ("Black" to "Plain black, easy on the eyes and the battery"),
+    "device" to ("Like this phone" to "White by day, black when it goes dark"),
+)
+
+@Composable
+private fun Appearance(model: Model) {
+    SectionTitle("Appearance")
+    Hint("Kept on this phone. The web app has a setting of its own.", Modifier.padding(bottom = 6.dp))
+    Column(Modifier.selectableGroup()) {
+        themes.forEach { (id, words) ->
+            val on = model.theme == id
+            Row(
+                Modifier.fillMaxWidth().selectable(selected = on, role = Role.RadioButton) { model.wear(id) }.defaultMinSize(minHeight = 64.dp).padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(Modifier.size(width = 76.dp, height = 46.dp).clip(Rounded).border(if (on) 2.dp else 1.dp, if (on) Loft.chalk else Loft.line, Rounded)) {
+                    (if (id == "device") listOf("white", "black") else listOf(id)).forEach { Swatch(skins.getValue(it), Modifier.weight(1f)) }
+                }
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(words.first, style = Type.strong)
+                    Hint(words.second)
+                }
+                if (on) Icon(Icons.Check, null, tint = Loft.chalk)
+            }
+        }
+    }
+    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Simple look", style = Type.strong)
+            Hint("Only the figures: smaller headings, rows in place of tiles, no ducks, no curve and no motion. It works with every colour.")
+        }
+        Toggle(model.simple, "Simple look", model::simplify)
+    }
+}
+
+/** A price line on its own paper. */
+@Composable
+private fun Swatch(skin: Skin, modifier: Modifier) {
+    Canvas(modifier.fillMaxHeight().background(skin.floor)) {
+        val points = listOf(0.12f to 0.72f, 0.34f to 0.52f, 0.52f to 0.6f, 0.88f to 0.26f).map { (x, y) -> Offset(size.width * x, size.height * y) }
+        points.zipWithNext().forEach { (a, b) -> drawLine(skin.chalk, a, b, 2.dp.toPx(), StrokeCap.Round) }
+        drawCircle(skin.up, 3.5.dp.toPx(), points.last())
     }
 }
 

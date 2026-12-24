@@ -43,7 +43,7 @@ fun DecisionRow(model: Model, d: Decision, named: Boolean = true) {
         Hint("Since then ${Money.pct(d.sincePct)}, the market ${Money.pct(d.marketPct)}. ${d.sure} in 100 sure, for ${Words.horizon(d.horizon)}. By ${d.by}.", Modifier.padding(top = 2.dp))
         if (d.wrongIf.isNotBlank()) Hint("Wrong if: ${d.wrongIf}", Modifier.padding(top = 2.dp))
         if (d.lesson.isNotBlank()) Text("Lesson: ${d.lesson}", style = Type.small, modifier = Modifier.padding(top = 4.dp))
-        else if (d.due) Tag("Time to look back", Loft.duck, Modifier.padding(top = 6.dp))
+        else if (d.due) Tag("Time to look back", Loft.look, Modifier.padding(top = 6.dp))
         Row {
             if (d.lesson.isBlank()) TextLink("Write what you learned", { learning = true }, Modifier.weight(1f))
             else Spacer(Modifier.weight(1f))

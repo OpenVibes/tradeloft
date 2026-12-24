@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Get your ducks in a row.</b><br>
-  A self-hosted research desk for stocks: Indian companies first, with the US stocks and commodities that move them. It watches prices, news and trends all day, compares companies side by side from the next day to the next ten years, and hands your AI agents 52 tools to research with.<br>
+  A self-hosted research desk for stocks: Indian companies first, with the US stocks and commodities that move them. It watches prices, news and trends all day, compares companies side by side from the next day to the next ten years, and hands your AI agents 59 tools to research with.<br>
   Runs in Docker on your own server. No cloud, no telemetry, and it never places an order.
 </p>
 
@@ -35,6 +35,12 @@ The name comes from the lofts where shipbuilders drew hulls: a thin strip of woo
 - **Uptrend to downtrend, dated.** Seven checks vote; five of seven for two days turn it. On NIFTY 500 stocks from 2020 to 2026 it noticed a new downtrend about 24 trading days after the top, with 0.85 false alarms per stock and year. An earlier, less reliable sign is shown apart.
 - **Two notes a day.** One before the Indian market opens, one after it closes.
 
+**Owning**
+
+- **Your portfolio.** Write down what you own by hand, from your broker's CSV or Excel file, or by telling an agent. It adds up worth, gain, dividends and what you sold, and draws it beside the same money in NIFTY on the same days. Splits and bonuses are taken into account.
+- **What stands out.** One stock that is most of the money, holdings in a downtrend, results next week, a reason you wrote that is no longer true. Observations, not advice.
+- **Followed by itself.** Whatever you own gets the same alerts, news and daily notes as your watchlist. It stays on your server, and Tradeloft can't place an order.
+
 **Judging**
 
 - **Six horizons on one page.** A day, a week, a month and a year as odds with a range; 5 and 10 years as arithmetic on profit, growth, price and dividends, with two sliders to bend it yourself.
@@ -56,6 +62,12 @@ The name comes from the lofts where shipbuilders drew hulls: a thin strip of woo
 | What changed since you last looked | An agent's comparison, waiting to be kept |
 | <img src="docs/screenshots/market.webp" alt="Bands from oil, metals and US indices on the left to Indian sectors on the right"> | <img src="docs/screenshots/picks.webp" alt="Stocks that stand out, each with reasons for and against and a funnel of how 98 became a few"> |
 | Ripples: what moved abroad, and whom that usually moves here | Picks, each with the case against it |
+| <img src="docs/screenshots/portfolio.webp" alt="A portfolio of nine invented holdings beside the same money in NIFTY 50, with what stands out"> | <img src="docs/screenshots/stock.webp" alt="A stock's six horizons as a curve held in place by its reasons"> |
+| What you own, beside the same money in the index | Six horizons, held in place by your reasons |
+
+Settings has four sets of colours (Loft, White, Black, or like your device) and a **simple look** that leaves only the figures. Each device keeps its own.
+
+<img src="docs/screenshots/colours.webp" alt="The portfolio in white, and a stock's page in black with the simple look">
 
 <sub>Every picture shows the built-in demo: invented companies, prices and news.</sub>
 
@@ -65,7 +77,8 @@ The web app fits a phone's screen, and there is an Android app (10 or newer) in 
 
 | | | | |
 |---|---|---|---|
-| <img src="docs/screenshots/app-today.webp" alt="Android app, Today: what needs your eyes"> | <img src="docs/screenshots/app-stock.webp" alt="Android app, a stock with the reason for today's move and its trend under the price"> | <img src="docs/screenshots/app-picks.webp" alt="Android app, a pick with reasons, the case against and a plan"> | <img src="docs/screenshots/app-compare.webp" alt="Android app, two stocks over six horizons and who is clearly ahead"> |
+| <img src="docs/screenshots/app-today.webp" alt="Android app, Today: what you own and what needs your eyes"> | <img src="docs/screenshots/app-portfolio.webp" alt="Android app, a portfolio beside the same money in NIFTY 50"> | <img src="docs/screenshots/app-stock.webp" alt="Android app, a stock with the reason for today's move and how much of it is owned"> | <img src="docs/screenshots/app-picks.webp" alt="Android app, a pick with reasons, the case against and a plan"> |
+| <img src="docs/screenshots/app-compare.webp" alt="Android app, two stocks over six horizons and who is clearly ahead"> | <img src="docs/screenshots/app-white.webp" alt="Android app, the portfolio in white"> | <img src="docs/screenshots/app-simple.webp" alt="Android app, the watchlist in black with the simple look"> | |
 
 The [latest release](https://github.com/OpenVibes/tradeloft/releases/latest) has it as `Tradeloft-android.apk`. To build it yourself: `android/build.sh debug`, or `release` with a signing key made by `android/make-key.sh`.
 
@@ -107,6 +120,7 @@ Any MCP client that speaks streamable HTTP works the same way.
 | `compare`, `screen`, `best_now`, `pick_record` | Choosing between stocks |
 | `market_pulse`, `outside_forces`, `news`, `upcoming`, `web_search` | The world around it |
 | `write_page`, `edit_page`, `save_comparison`, `make_collection`, `collect`, `add_evidence` | Writing research down |
+| `portfolio`, `portfolio_trades`, `record_trade`, `set_holding`, `import_holdings`, `edit_trade`, `remove_trade` | What you own |
 | `follow`, `make_list`, `add_watch`, `list_alerts`, `record_decision` | Keeping watch |
 | `next_task`, `task_note`, `finish_task`, `ask_agent` | Working through your questions |
 | `recent_activity`, `undo` | Taking things back |

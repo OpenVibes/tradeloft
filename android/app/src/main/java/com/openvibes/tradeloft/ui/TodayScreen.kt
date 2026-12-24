@@ -40,7 +40,7 @@ import com.openvibes.tradeloft.logic.realMinus
 
 @Composable
 fun TodayScreen(model: Model) {
-    val today = loadKept(model, on = setOf("news", "alert", "read", "task", "page", "close")) { it.today() }
+    val today = loadKept(model, on = setOf("news", "alert", "read", "task", "page", "close", "portfolio")) { it.today() }
     Column {
         Header("Today") {
             IconBtn(Icons.Search, "Search", { model.open(Place.Search) })
@@ -63,7 +63,7 @@ private fun AlertsBell(model: Model) {
         IconBtn(Icons.Bell, "", { model.open(Place.Alerts) })
         if (n > 0) {
             Text(
-                if (n > 99) "99+" else "$n", style = Type.tiny, color = Loft.floor, maxLines = 1,
+                if (n > 99) "99+" else "$n", style = Type.tiny, color = Loft.onDuck, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 2.dp)
                     .background(Loft.duck, CircleShape).padding(horizontal = 5.dp),
             )
@@ -96,6 +96,7 @@ private fun ColumnScope.TodayBody(model: Model, t: Today) {
     SessionLine(t.session)
     if (t.regime.text.isNotBlank()) Text(realMinus(t.regime.text), style = Type.body, modifier = Modifier.padding(top = 4.dp))
     if (t.tape.isNotEmpty()) Tape(model, t.tape)
+    t.portfolio?.let { OwnCard(model, it) }
 
     val changes = t.turns.size + t.moved.size + t.news.size + t.alerts.size + t.drafts.size + t.slipping.size
     val since = Times.at(Times.instant(t.since))
@@ -159,8 +160,10 @@ private fun ColumnScope.TodayBody(model: Model, t: Today) {
     }
 
     Row(Modifier.fillMaxWidth().padding(top = 30.dp), verticalAlignment = Alignment.CenterVertically) {
-        DuckMark(Modifier.size(width = 30.dp, height = 20.dp), Loft.quiet)
-        Spacer(Modifier.width(12.dp))
+        if (!Loft.simple) {
+            DuckMark(Modifier.size(width = 30.dp, height = 20.dp), Loft.quiet)
+            Spacer(Modifier.width(12.dp))
+        }
         Text(Words.quiet(t.following, t.quiet), style = Type.body, color = Loft.quiet)
     }
 }
@@ -196,6 +199,7 @@ fun openPlace(model: Model, where: String) {
         "comparison" -> rest.toIntOrNull()?.let { model.open(Place.Saved(it)) }
         "collection" -> model.open(Place.Folder(rest))
         "market" -> model.open(Place.Market)
+        "research" -> model.open(Place.Research)
         "watches" -> model.open(Place.Watches)
         "alerts" -> model.open(Place.Alerts)
         else -> model.go(where)
@@ -210,7 +214,7 @@ private fun MovedRow(model: Model, x: Tile) {
                 Text(x.symbol.ifBlank { x.name }, style = Type.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Hint(x.name)
             }
-            Spark(x.spark, Modifier.width(76.dp).height(30.dp), Loft.quiet)
+            if (!Loft.simple) Spark(x.spark, Modifier.width(76.dp).height(30.dp), Loft.quiet)
             Spacer(Modifier.width(12.dp))
             ChangeText(model, x.id, x.quote, Type.price)
         }

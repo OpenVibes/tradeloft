@@ -1,5 +1,5 @@
 // Pieces used on more than one screen: stories, the six horizons, evidence, and the dialogs that add things.
-import { $, $$, api, ask, day, done, fields, finder, html, href, label, node, num, on, pct, plural, price, raw, say, show, state, way, when, ahead, C, P, Pct, big, sure, menu, low, minus } from "./core.js";
+import { $, $$, api, ask, day, done, fields, finder, html, href, label, money, node, num, on, pct, plural, price, raw, say, show, state, way, when, ahead, C, P, Pct, big, sure, menu, low, minus } from "./core.js";
 import { TREND, WORD, batten, duck, spark, trend } from "./draw.js";
 
 export const LEAN = (n) => n == null ? ["", "not read yet"] : n >= 2 ? ["up", "very good"] : n === 1 ? ["up", "good"] : n === 0 ? ["flat", "neutral"] : n === -1 ? ["down", "bad"] : ["down", "very bad"];
@@ -77,14 +77,15 @@ const RULE = {
   driver: html`<div class="cols"><label class="f">When it moves, %<input name="pct" type="number" step="any" value="4"></label><label class="f">Within days<input name="days" type="number" value="5"></label></div>`,
   agent: html`<label class="f">What should the agent look for each time?<textarea name="prompt" required placeholder="What changed since last time? Orders, results, prices of raw materials. Only what is new."></textarea></label><label class="f">Who<select name="agent"><option value="claude">Claude</option><option value="codex">Codex</option></select></label>`,
 };
-export function addWatch(stocks, then, kind = "trend") {
+export function addWatch(stocks, then, kind = "trend", o = {}) {
   const G = state.guide.watch_kinds;
   const d = ask(stocks?.length ? `Watch ${stocks.map((s) => s.symbol).join(", ")}` : "New watch", html`<form class="stack" data-do="saveWatch"><label class="f">Watch for<select name="kind">${Object.entries(G).map(([k, v]) => html`<option value="${k}" ${k === kind ? raw("selected") : ""}>${v.name}</option>`)}</select><small data-about></small></label>
-    <div class="stack" data-rule></div>${stocks?.length ? "" : html`<label class="f">Of<select name="on"><option value="all">everything I follow</option>${state.lists.map((l) => html`<option value="list:${l.id}">${l.name}</option>`)}<option value="pick">stocks I name</option></select></label><label class="f" data-pick hidden>Stocks, with commas between<input name="names" placeholder="HAL, BEL, NVDA"></label>`}
+    <div class="stack" data-rule></div>${stocks?.length ? "" : html`<label class="f">Of<select name="on"><option value="all">everything I follow</option><option value="portfolio">everything I own</option>${state.lists.map((l) => html`<option value="list:${l.id}">${l.name}</option>`)}<option value="pick">stocks I name</option></select></label><label class="f" data-pick hidden>Stocks, with commas between<input name="names" placeholder="HAL, BEL, NVDA"></label>`}
     <div class="cols"><label class="f">Look<select name="every">${EVERY.map(([v, t]) => html`<option value="${v}">${t}</option>`)}</select></label><label class="f">How loud<select name="loud"><option value="2">ring my phone</option><option value="1" selected>in the list of alerts</option><option value="0">only in the daily note</option></select></label></div>
     <label class="f">Name <small>optional</small><input name="name" maxlength="80"></label><label class="row"><input type="checkbox" name="once"> Only once</label><div class="row end"><button class="btn">Start watching</button></div></form>`);
   const sel = $("[name=kind]", d), pick = () => { show($("[data-rule]", d), RULE[sel.value] || ""); $("[data-about]", d).textContent = G[sel.value].about || ""; const ev = G[sel.value].every || 15; $("[name=every]", d).value = EVERY.reduce((a, b) => Math.abs(b[0] - ev) < Math.abs(a - ev) ? b[0] : a, 1); };
   sel.onchange = pick; pick();
+  if (o.on) $("[name=on]", d).value = o.on; if (o.prompt) $("[name=prompt]", d).value = o.prompt; if (o.every) $("[name=every]", d).value = o.every;
   $("[name=on]", d)?.addEventListener("change", (e) => { $("[data-pick]", d).hidden = e.target.value !== "pick"; });
   on({ async saveWatch(f) {
     const v = fields(f), rule = {};
@@ -111,4 +112,4 @@ on({ lesson(el) {
   const d = ask("What did you learn?", html`<form class="stack" data-do="saveLesson"><textarea name="text" required placeholder="Cheap against its own past isn't a reason."></textarea><div class="row end"><button class="btn">Save</button></div></form>`, { cls: "small" });
   on({ async saveLesson(f) { await api(`/decisions/${el.dataset.n}/lesson`, fields(f)); d.close(); say("Saved"); dispatchEvent(new Event("again")); } });
 } });
-export { $, $$, api, ahead, big, C, P, Pct, day, done, duck, fields, finder, html, href, label, menu, node, num, on, pct, plural, price, raw, say, show, spark, state, sure, trend, TREND, way, when, WORD, low, minus };
+export { $, $$, api, ahead, ask, big, money, C, P, Pct, day, done, duck, fields, finder, html, href, label, menu, node, num, on, pct, plural, price, raw, say, show, spark, state, sure, trend, TREND, way, when, WORD, low, minus };

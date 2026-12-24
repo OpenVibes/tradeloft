@@ -61,7 +61,7 @@ fun PriceText(model: Model, x: Instrument, read: Quote?, style: TextStyle = Type
     LaunchedEffect(price) {
         val before = last
         last = price
-        if (before == null || price == null || before == price) return@LaunchedEffect
+        if (before == null || price == null || before == price || Loft.simple) return@LaunchedEffect
         rose = price > before
         glow.snapTo(0.45f)
         glow.animateTo(0f, tween(500, easing = LinearEasing))

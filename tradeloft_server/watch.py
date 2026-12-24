@@ -27,6 +27,7 @@ KINDS: dict[str, dict[str, Any]] = {
     "driver": {"name": "A commodity or foreign market moves", "about": "And what that usually does here", "rule": {"pct": 4, "days": 5}, "every": 60, "hours": "always"},
     "agent": {"name": "An agent looks into it", "about": "Runs your question on a schedule and writes down what it finds", "rule": {"prompt": "", "agent": ""}, "every": 1440, "hours": "always"},
 }
+GROUPS = {"all": "Everything I follow", "portfolio": "What I own"}
 HOURS = ("market", "always", "day")
 LOUD = ("digest", "today", "now")
 STARTERS = [("Trend turns on anything I follow", "trend", 2, 15), ("Unusual moves on anything I follow", "odd_move", 1, 5), ("Filings from companies I follow", "filing", 0, 10),
@@ -87,20 +88,24 @@ class Watches:
             raise Invalid("Check every 1 minute to 30 days.")
         if kind == "agent" and every < 15:
             raise Invalid("An agent can run every 15 minutes at most.")
-        ids = [t if t == "all" or t.startswith("list:") else self.m.resolve(t)["id"] for t in targets or ["all"]]
+        ids = [self.target(t) for t in targets or ["all"]]
         r = self._clean(kind, rule or {})
         n = self._insert(name.strip() or self.title(kind, ids, r), kind, ids, r, every, hours if hours in HOURS else KINDS[kind]["hours"], max(0, min(2, loud)), once, a.who)
         self.db.log(a, "watch.add", str(n), {"name": name or kind}, {"do": "trash", "table": "watches", "id": n})
         return self.get(n)
 
+    def target(self, t: str) -> str:
+        """all, portfolio, list:<n>, or a stock by any name."""
+        return t if t in GROUPS or t.startswith("list:") else self.m.resolve(t)["id"]
+
     def title(self, kind: str, ids: list[str], r: dict[str, Any]) -> str:
         names = self.m.names(i for i in ids if ":" in i and not i.startswith("list:"))
-        who = ", ".join(names[i]["symbol"] if names[i]["market"] != "WORLD" else names[i]["name"] for i in ids if i in names) or ("what I follow" if "all" in ids else "a list")
+        who = ", ".join(names[i]["symbol"] if names[i]["market"] != "WORLD" else names[i]["name"] for i in ids if i in names) or ("what I follow" if "all" in ids else "what I own" if "portfolio" in ids else "a list")
         return {"price": f"{who} goes {r.get('op')} {r.get('value') or 0:,g}", "move": f"{who} moves {r.get('pct') or 0:g}% in a day", "agent": str(r.get("prompt"))[:80]}.get(kind, f"{KINDS[kind]['name']}: {who}")
 
     def out(self, w: dict[str, Any]) -> dict[str, Any]:
         ids, names = jload(w["targets"], []), self.m.names(i for i in jload(w["targets"], []) if ":" in i)
-        return {"id": w["id"], "name": w["name"], "kind": w["kind"], "kind_name": KINDS[w["kind"]]["name"], "targets": ids, "target_names": [names[i]["name"] if i in names else "Everything I follow" if i == "all" else self.list_name(i) for i in ids],
+        return {"id": w["id"], "name": w["name"], "kind": w["kind"], "kind_name": KINDS[w["kind"]]["name"], "targets": ids, "target_names": [names[i]["name"] if i in names else GROUPS.get(i) or self.list_name(i) for i in ids],
                 "rule": jload(w["rule"], {}), "every_minutes": w["every_minutes"], "hours": w["hours"], "loud": w["loud"], "once": bool(w["once"]), "on": bool(w["on_"]), "last_at": iso(w["last_at"]),
                 "next_at": iso(w["next_at"]) if w["on_"] else None, "last_note": w["last_note"], "fired": w["fired"], "created_by": w["created_by"]}
 
@@ -126,7 +131,7 @@ class Watches:
         if c.get("rule") is not None:
             new["rule"], new["state"] = jdump(self._clean(old["kind"], jload(old["rule"], {}) | c["rule"])), "{}"
         if c.get("targets") is not None:
-            new["targets"] = jdump([t if t == "all" or t.startswith("list:") else self.m.resolve(t)["id"] for t in c["targets"]] or ["all"])
+            new["targets"] = jdump([self.target(t) for t in c["targets"]] or ["all"])
         if c.get("every_minutes") is not None:
             if not (15 if old["kind"] == "agent" else 1) <= int(c["every_minutes"]) <= 43200:
                 raise Invalid("Check every 1 minute to 30 days (an agent: every 15 minutes at most).")
@@ -166,7 +171,7 @@ class Watches:
     def ids_of(self, w: dict[str, Any]) -> list[str]:
         out: list[str] = []
         for t in jload(w["targets"], []):
-            out += self.loft.followed() if t == "all" else self.loft.followed(int(t[5:])) if t.startswith("list:") else [t]
+            out += self.loft.followed() if t == "all" else self.loft.portfolio.held() if t == "portfolio" else self.loft.followed(int(t[5:])) if t.startswith("list:") else [t]
         return list(dict.fromkeys(out))
 
     def run(self, w: dict[str, Any], force: bool = False) -> int:

@@ -2,6 +2,8 @@ package com.openvibes.tradeloft.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -86,7 +88,7 @@ fun Root(model: Model) {
     model.question?.let { q ->
         AlertDialog(
             onDismissRequest = { q.answer.complete(false) },
-            containerColor = Loft.panel,
+            containerColor = Loft.sheet,
             shape = Rounded,
             title = { Text(q.title, style = Type.heading) },
             text = { Text(q.text, style = Type.body, color = Loft.quiet) },
@@ -100,14 +102,14 @@ fun Root(model: Model) {
 private fun Screens(model: Model) {
     val kept = rememberSaveableStateHolder()
     val here: Any = model.places.lastOrNull() ?: model.tab
-    AnimatedContent(here, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(90)) }, label = "screen") { screen ->
+    AnimatedContent(here, transitionSpec = { if (Loft.simple) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(160)) togetherWith fadeOut(tween(90)) }, label = "screen") { screen ->
         kept.SaveableStateProvider(screen.toString()) {
             Box(Modifier.fillMaxSize()) {
                 when (screen) {
                     Tab.Today -> TodayScreen(model)
                     Tab.Watchlist -> WatchlistScreen(model)
                     Tab.Picks -> PicksScreen(model)
-                    Tab.Research -> ResearchScreen(model)
+                    Tab.Portfolio -> PortfolioScreen(model)
                     Tab.You -> YouScreen(model)
                     is Place.Stock -> StockScreen(model, screen.id)
                     is Place.Plan -> PlanScreen(model, screen.id)
@@ -126,6 +128,7 @@ private fun Screens(model: Model) {
                     is Place.Task -> TaskScreen(model, screen.id)
                     Place.Watches -> WatchesScreen(model)
                     Place.Market -> MarketScreen(model)
+                    Place.Research -> ResearchScreen(model)
                     Place.Settings -> SettingsScreen(model)
                 }
             }
@@ -144,7 +147,7 @@ private fun Tabs(model: Model) {
                     Tab.Today -> Icons.Today
                     Tab.Watchlist -> Icons.Grid
                     Tab.Picks -> Icons.Star
-                    Tab.Research -> Icons.Page
+                    Tab.Portfolio -> Icons.Case
                     Tab.You -> Icons.Person
                 }
                 val ink = if (on) Loft.chalk else Loft.quiet

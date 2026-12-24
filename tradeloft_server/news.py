@@ -359,7 +359,7 @@ class News:
             elif t != r["title"]:
                 self.db.x("UPDATE news SET title=? WHERE n=?", (t, r["n"]))
         rows = self.db.q("""SELECT DISTINCT n.* FROM news n JOIN news_links l ON l.n=n.n WHERE n.read_by='rules' AND n.same_as IS NULL AND n.at>?
-          AND (l.target IN (SELECT id FROM list_items) OR l.target LIKE 'DRV:%' OR (l.target='IDX:NIFTY50' AND n.event<>'')) ORDER BY n.at DESC LIMIT ?""", (time.time() - 2 * 86400, limit))
+          AND (l.target IN (SELECT id FROM list_items UNION SELECT id FROM trades WHERE trashed_at IS NULL) OR l.target LIKE 'DRV:%' OR (l.target='IDX:NIFTY50' AND n.event<>'')) ORDER BY n.at DESC LIMIT ?""", (time.time() - 2 * 86400, limit))
         done = 0
         for r in rows:
             if not self.read_one(r):

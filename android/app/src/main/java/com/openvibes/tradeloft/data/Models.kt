@@ -325,6 +325,7 @@ val LoftJson = Json { ignoreUnknownKeys = true; coerceInputValues = true; explic
     val decisions: List<Decision> = emptyList(),
     @SerialName("why_it_matters") val whyItMatters: List<Ripple> = emptyList(),
     val notice: Notice? = null,
+    val holding: Holding? = null,
 )
 
 /** The exchange's own warning about a stock: `watch` or `caution`. */
@@ -447,7 +448,112 @@ val LoftJson = Json { ignoreUnknownKeys = true; coerceInputValues = true; explic
     val following: Int = 0,
     val quiet: Int = 0,
     val tasks: List<AgentTask> = emptyList(),
+    val portfolio: OwnBrief? = null,
 )
+
+// ---- the portfolio
+
+/** The same money in the stock's index on the same days. */
+@Serializable data class Beside(
+    val since: String = "", val market: String = "",
+    @SerialName("yours_pct") val yoursPct: Double? = null,
+    @SerialName("market_pct") val marketPct: Double? = null,
+)
+
+/** One stock that is owned. Money is in its own currency; [weight] is its share of the whole. */
+@Serializable data class Holding(
+    val id: String,
+    val symbol: String = "",
+    val name: String = "",
+    val kind: String = "stock",
+    val market: String = "IN",
+    val currency: String = "INR",
+    val sector: String = "",
+    val quote: Quote? = null,
+    val trend: Trend? = null,
+    val quantity: Double = 0.0,
+    val average: Double = 0.0,
+    val invested: Double = 0.0,
+    val value: Double? = null,
+    val day: Double? = null,
+    val gain: Double? = null,
+    @SerialName("gain_pct") val gainPct: Double? = null,
+    val dividends: Double = 0.0,
+    val since: String? = null,
+    val beside: Beside? = null,
+    val weight: Double? = null,
+    val next: DateAhead? = null,
+    val notice: Notice? = null,
+    val trades: List<Trade> = emptyList(),
+) {
+    val instrument get() = Instrument(id, symbol, name, kind, market, currency, sector)
+}
+
+@Serializable data class OwnTotal(
+    val currency: String = "INR",
+    val count: Int = 0,
+    val value: Double = 0.0,
+    val invested: Double = 0.0,
+    val gain: Double = 0.0,
+    @SerialName("gain_pct") val gainPct: Double? = null,
+    val day: Double? = null,
+    @SerialName("day_pct") val dayPct: Double? = null,
+    val booked: Double = 0.0,
+    val dividends: Double = 0.0,
+)
+
+@Serializable data class Weight(val name: String = "", val currency: String = "", val value: Double = 0.0, val weight: Double = 0.0)
+@Serializable data class OwnFact(val kind: String = "", val text: String = "", val ids: List<String> = emptyList())
+
+@Serializable data class SoldStock(
+    val id: String, val symbol: String = "", val name: String = "", val currency: String = "INR", val quantity: Double = 0.0,
+    val gain: Double = 0.0, @SerialName("gain_pct") val gainPct: Double? = null, val last: String = "", val all: Boolean = false,
+)
+
+/** [rate] is what one dollar costs, when dollars had to be turned into rupees for the total. */
+@Serializable data class Portfolio(
+    val total: OwnTotal = OwnTotal(),
+    val holdings: List<Holding> = emptyList(),
+    val sectors: List<Weight> = emptyList(),
+    val currencies: List<Weight> = emptyList(),
+    val rate: Double? = null,
+    val facts: List<OwnFact> = emptyList(),
+    val sold: List<SoldStock> = emptyList(),
+    val `when`: String = "",
+)
+
+/** Each point: the day, what it was worth, what was paid, and the same money in [market]. */
+@Serializable data class OwnHistory(val currency: String = "INR", val market: String = "", val points: List<JsonArray> = emptyList())
+
+@Serializable data class Mover(val id: String, val symbol: String = "", val name: String = "", val day: Double = 0.0, val currency: String = "INR", val quote: Quote? = null)
+
+/** The portfolio in a few numbers, for Today. */
+@Serializable data class OwnBrief(
+    val currency: String = "INR", val count: Int = 0, val value: Double = 0.0, val gain: Double = 0.0,
+    @SerialName("gain_pct") val gainPct: Double? = null, val day: Double? = null, @SerialName("day_pct") val dayPct: Double? = null,
+    val `when`: String = "", val movers: List<Mover> = emptyList(),
+)
+
+/** A trade as it was written down. No [date] means it was owned already. [split] turns its shares into today's. */
+@Serializable data class Trade(
+    val n: Int, val id: String = "", val symbol: String = "", val name: String = "", val currency: String = "INR", val side: String = "buy",
+    val date: String? = null, val quantity: Double = 0.0, val price: Double = 0.0, val charges: Double = 0.0, val note: String = "",
+    val by: String = "", val split: Double = 1.0,
+)
+
+@Serializable data class Trades(val trades: List<Trade> = emptyList())
+
+/** One line of a broker's file, as the server understood it: `new`, `same`, `differs` or `problem`. */
+@Serializable data class ReadLine(
+    val text: String = "", val id: String? = null, val symbol: String = "", val name: String = "", val currency: String = "INR",
+    val quantity: Double? = null, val price: Double? = null, val date: String? = null, val side: String = "buy", val state: String = "problem", val note: String = "",
+)
+
+@Serializable data class ReadIn(
+    val kind: String = "", val rows: List<ReadLine> = emptyList(), val new: Int = 0, val same: Int = 0, val differs: Int = 0, val problems: Int = 0, val saved: Int = 0,
+)
+
+@Serializable data class Stories(val news: List<Story> = emptyList())
 
 @Serializable data class Breadth(
     val up: Int = 0, val down: Int = 0, val same: Int = 0, val above200: Int? = null,

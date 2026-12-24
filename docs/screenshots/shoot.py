@@ -11,7 +11,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 BASE, OUT = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8721").rstrip("/"), Path(__file__).parent
-WIDE = {"today": "today", "stock": "stock/TEJORA", "compare": "comparison/1", "market": "market", "picks": "picks", "page": "page/is-tejora-s-order-book-already-in-the-price", "watchlist": "watch", "agents": "agents"}
+WIDE = {"today": "today", "stock": "stock/TEJORA", "compare": "comparison/1", "market": "market", "picks": "picks", "page": "page/is-tejora-s-order-book-already-in-the-price", "watchlist": "watch", "agents": "agents", "portfolio": "portfolio"}
 TO = {"stock": "[...document.querySelectorAll('h2')].find(h => h.textContent.startsWith('Six')).scrollIntoView(); scrollBy(0, -90)",
       "market": "[...document.querySelectorAll('h2')].find(h => h.textContent === 'Ripples').scrollIntoView(); scrollBy(0, -90)"}
 
@@ -30,4 +30,20 @@ with sync_playwright() as p:
             g.wait_for_timeout(500)
         Image.open(io.BytesIO(g.screenshot())).convert("RGB").save(OUT / f"{name}.webp", quality=88, method=6)
         g.close()
+    # the same page in the other colours, side by side
+    half = []
+    for theme, simple, route in (("white", "", "portfolio"), ("black", "1", "stock/TEJORA")):
+        d = b.new_context(viewport={"width": 1000, "height": 1250}, device_scale_factor=1.44)
+        d.add_cookies(c.cookies())
+        d.add_init_script(f"localStorage.theme = {theme!r}; localStorage.simple = {simple!r}")
+        g = d.new_page()
+        g.goto(f"{BASE}/app/#/{route}")
+        g.wait_for_selector("#main h1")
+        g.wait_for_timeout(1600)
+        half.append(Image.open(io.BytesIO(g.screenshot())).convert("RGB"))
+        d.close()
+    both = Image.new("RGB", (half[0].width * 2, half[0].height))
+    for i, im in enumerate(half):
+        both.paste(im, (i * im.width, 0))
+    both.save(OUT / "colours.webp", quality=88, method=6)
     b.close()

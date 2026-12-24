@@ -1,6 +1,6 @@
 # What Tradeloft is
 
-A research room for stocks that runs on your own server. It follows Indian stocks first, and the American stocks, metals, oil and currencies that move them. It collects prices, filings and news day and night, reads the trend, puts stocks side by side over six horizons, and gives agents 52 tools to research with and a place to put what they find.
+A research room for stocks that runs on your own server. It follows Indian stocks first, and the American stocks, metals, oil and currencies that move them. It collects prices, filings and news day and night, reads the trend, puts stocks side by side over six horizons, and gives agents 59 tools to research with and a place to put what they find.
 
 It never places orders and never says "buy". It lays out evidence, odds and risks, and keeps score of how good its own calls were.
 
@@ -25,6 +25,8 @@ It never places orders and never says "buy". It lays out evidence, odds and risk
 
 **Watchlist.** One tile per stock: price, today, trend state, a line of the last three months, next date, news lean. Sort by move, trend or name. Several lists.
 
+**Portfolio.** What you own: written down by hand, read from a broker's file, or put in by an agent. What it is worth and what you paid, the day, dividends, and the same money in NIFTY on the same days. What stands out: one stock that is most of the money, a downtrend, results next week, a reason of yours that is no longer true. The shares, the sectors, what you sold and what that made, and the news on all of it. It is a record. It reaches no broker, and it gives no advice.
+
 **A stock.** The price and why it moved. The chart, with the trend strip under it: every day coloured by the state it was in. The seven checks behind the trend. Six horizons in three groups: *noise* (a day, a week, a month), *trend* (a year), *business* (five and ten years). What must be true for today's price to pay. Figures with their history. The ducks. News. What moves it from outside. Pages about it. A plan (entry, stop, size) for Indian stocks.
 
 **Compare.** Two to eight stocks as rows, horizons as columns. Below: returns on one chart from the same day, figures, where three years of return came from (growth, dividends, a higher price for the same profit), how much they move together, and a question table filled by you or an agent. Saved comparisons show how each stock did since.
@@ -37,7 +39,7 @@ It never places orders and never says "buy". It lays out evidence, odds and risk
 
 **Agents.** Ask a question and an agent on your computer works on it while you watch its notes. Watches: trend turns, prices, odd moves, volume, new highs, news, filings, results, drivers, or an agent on a schedule of your choice.
 
-**Settings.** Keys for data sources (tested, encrypted, never shown again), news feeds, API keys for agents, account, status.
+**Settings.** The colours (Loft, White, Black, or like the device) and a simple look with only the figures, kept on each device. Keys for data sources (tested, encrypted, never shown again), news feeds, API keys for agents, account, status.
 
 ## How the trend is read
 

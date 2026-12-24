@@ -227,7 +227,7 @@ private fun SaveSheet(
 fun DraftBar(by: String, keep: () -> Unit) {
     Panel(Modifier.padding(vertical = 8.dp)) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Dot(Loft.duck)
+            Dot(Loft.look)
             Text("$by wrote this. It is a draft until you keep it.", style = Type.body, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
             Btn("Keep it", keep, look = Look.Main)
         }

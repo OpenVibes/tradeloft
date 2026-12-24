@@ -94,6 +94,32 @@ class Api(val base: String, private val token: String?, private val cache: Cache
     suspend fun editComparison(n: Int, body: JsonObject): Comparison = send<OneComparison>("PATCH", "/comparisons/$n", body).comparison
     suspend fun keepComparison(n: Int) { post<JsonObject>("/comparisons/$n/keep") }
 
+    // ---- the portfolio
+    fun portfolio(): Flow<Kept<Portfolio>> = keep("/portfolio")
+    fun portfolioHistory(): Flow<Kept<OwnHistory>> = keep("/portfolio/history")
+    suspend fun trades(stock: String = ""): List<Trade> = get<Trades>("/portfolio/trades" + if (stock.isBlank()) "" else "?stock=${enc(stock)}").trades
+    suspend fun newsOnWhatIsOwned(): List<Story> = get<Stories>("/news?about=portfolio&limit=8").news
+
+    /** What is owned now, in place of what was written down before. */
+    suspend fun own(stock: String, quantity: Double, average: Double, note: String) {
+        send<JsonObject>("PUT", "/portfolio/holdings", buildJsonObject { put("stock", stock); put("quantity", quantity); put("average_price", average); put("note", note) })
+    }
+
+    /** A trade that happened: [side] is buy or sell. */
+    suspend fun traded(stock: String, side: String, quantity: Double, price: Double, date: String, charges: Double, note: String) {
+        post<JsonObject>("/portfolio/trades") {
+            put("stock", stock); put("side", side); put("quantity", quantity); put("price", price); put("date", date); put("charges", charges); put("note", note)
+        }
+    }
+
+    suspend fun editTrade(n: Int, body: JsonObjectBuilder.() -> Unit) { patch<JsonObject>("/portfolio/trades/$n", body) }
+    suspend fun dropTrade(n: Int) = delete("/portfolio/trades/$n")
+    suspend fun disown(stock: String) = delete("/portfolio/holdings/${enc(stock)}")
+
+    /** Reads a broker's file ([file], base64) or lines. Nothing is written down before [save]. */
+    suspend fun bringIn(text: String, file: String, save: Boolean = false, replace: Boolean = false): ReadIn =
+        post("/portfolio/import") { put("text", text); put("file", file); put("save", save); put("replace", replace) }
+
     // ---- picks
     suspend fun picks(lens: String, capital: Int): Picks = get("/picks?lens=$lens&capital=$capital")
     suspend fun record(lens: String): PickRecord = get("/picks/record?lens=$lens")

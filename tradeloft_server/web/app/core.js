@@ -178,7 +178,14 @@ export function menu(el, items) {
   setTimeout(() => { addEventListener("pointerdown", out, true); addEventListener("keydown", shut); });
   $("button", m).focus();
 }
-export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The plain look the person chose under Settings, Appearance. */
+export const simple = () => document.documentElement.dataset.look === "simple";
+export const calm = () => simple() || matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** A colour of the theme as the browser has it now: tint("up"), or tint("chalk", .1) for a tenth of it. For canvases, which can't read CSS. */
+export const tint = (name, a = 1) => {
+  const h = getComputedStyle(document.documentElement).getPropertyValue(`--${name.replace(/^var\(--|\)$/g, "")}`).trim(), n = parseInt(h.slice(1), 16);
+  return a === 1 ? h : `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`;
+};
 
 /** Turn a text box into a stock finder; pick(instrument) is called with the choice. */
 export function finder(input, pick, o = {}) {

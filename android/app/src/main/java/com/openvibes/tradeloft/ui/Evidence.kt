@@ -43,12 +43,13 @@ fun DucksPart(model: Model, x: Instrument, ducks: List<Duck>) {
 @Composable
 fun DuckRow(d: Duck, onClick: (() -> Unit)? = null) {
     val color = when (d.status) {
-        "slipping" -> Loft.duck
+        "slipping" -> Loft.look
         "lifted" -> Loft.edge
         else -> Loft.chalk
     }
     Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClickLabel = "Change", onClick = onClick) else Modifier).padding(vertical = 10.dp)) {
-        DuckMark(Modifier.padding(top = 3.dp).size(width = 27.dp, height = 18.dp), color, filled = d.side != "against")
+        if (Loft.simple) Dot(if (d.status == "slipping") Loft.look else if (d.status == "lifted") Loft.edge else if (d.side == "against") Loft.down else Loft.up, Modifier.padding(top = 7.dp))
+        else DuckMark(Modifier.padding(top = 3.dp).size(width = 27.dp, height = 18.dp), color, filled = d.side != "against")
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(realMinus(d.text), style = Type.body)

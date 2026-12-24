@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 from typing import Any
 
@@ -43,6 +44,39 @@ class ListIn(Body):
 
 class ItemIn(Body):
     note: str
+
+
+class TradeIn(Body):
+    stock: str
+    side: str = "buy"
+    quantity: float
+    price: float
+    date: str = ""
+    charges: float = 0
+    note: str = ""
+
+
+class TradePatch(Body):
+    side: str | None = None
+    quantity: float | None = None
+    price: float | None = None
+    date: str | None = None
+    charges: float | None = None
+    note: str | None = None
+
+
+class HoldingIn(Body):
+    stock: str
+    quantity: float
+    average_price: float | None = None
+    note: str = ""
+
+
+class ImportIn(Body):
+    text: str = ""
+    file: str = ""                                    # base64 of a .csv or .xlsx
+    save: bool = False
+    replace: bool = False
 
 
 class WatchIn(Body):
@@ -340,12 +374,70 @@ def note_item(n: int, id_: str, body: ItemIn, request: Request) -> dict[str, Any
 
 # ---------------------------------------------------------------- news
 
+# ================================================================ the portfolio
+
+
+@router.get("/portfolio")
+def portfolio(request: Request) -> dict[str, Any]:
+    current(request)
+    return L(request).portfolio.look()
+
+
+@router.get("/portfolio/history")
+def portfolio_history(request: Request) -> dict[str, Any]:
+    current(request)
+    return L(request).portfolio.history()
+
+
+@router.get("/portfolio/trades")
+def portfolio_trades(request: Request, stock: str = "") -> dict[str, Any]:
+    current(request)
+    return {"trades": L(request).portfolio.trades(stock)}
+
+
+@router.post("/portfolio/trades")
+def add_trade(body: TradeIn, request: Request) -> dict[str, Any]:
+    return {"holding": L(request).portfolio.record(who(request), body.stock, body.side, body.quantity, body.price, body.date, body.charges, body.note)}
+
+
+@router.patch("/portfolio/trades/{n}")
+def edit_trade(n: int, body: TradePatch, request: Request) -> dict[str, Any]:
+    return {"trade": L(request).portfolio.edit(who(request), n, **body.model_dump(exclude_unset=True))}
+
+
+@router.delete("/portfolio/trades/{n}")
+def drop_trade(n: int, request: Request) -> dict[str, Any]:
+    L(request).portfolio.remove(who(request), n)
+    return {"ok": True}
+
+
+@router.put("/portfolio/holdings")
+def set_holding(body: HoldingIn, request: Request) -> dict[str, Any]:
+    return {"holding": L(request).portfolio.hold(who(request), body.stock, body.quantity, body.average_price, body.note)}
+
+
+@router.delete("/portfolio/holdings/{id_}")
+def drop_holding(id_: str, request: Request) -> dict[str, Any]:
+    L(request).portfolio.drop(who(request), id_)
+    return {"ok": True}
+
+
+@router.post("/portfolio/import")
+def import_holdings(body: ImportIn, request: Request) -> dict[str, Any]:
+    a = who(request)
+    try:
+        file = base64.b64decode(body.file.partition(",")[2] if body.file.startswith("data:") else body.file, validate=True) if body.file else None
+    except ValueError as e:
+        raise Invalid("I can't read that file.") from e
+    return L(request).portfolio.bring_in(a, body.text, file, body.save, body.replace)
+
+
 @router.get("/news")
 def news(request: Request, about: str = "", q: str = "", kind: str = "", region: str = "", before: float | None = None, limit: int = 40) -> dict[str, Any]:
     """`about` is a stock, 'followed', or empty for everything."""
     current(request)
     x = L(request)
-    ids = None if not about else x.followed() if about == "followed" else [about] if about.startswith("sector:") else [x.m.resolve(about)["id"]]
+    ids = None if not about else x.followed() if about == "followed" else x.portfolio.held() if about == "portfolio" else [about] if about.startswith("sector:") else [x.m.resolve(about)["id"]]
     return {"news": x.news.list(ids, q, kind, None, limit, before, region)}
 
 

@@ -160,6 +160,14 @@ CREATE TABLE IF NOT EXISTS decisions(
   sure INTEGER NOT NULL DEFAULT 55, review_on TEXT, lesson TEXT NOT NULL DEFAULT '', by_ TEXT NOT NULL DEFAULT '', trashed_at REAL
 );
 
+CREATE TABLE IF NOT EXISTS trades(                -- what the user owns, as they or their agents wrote it down
+  n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, side TEXT NOT NULL, d TEXT NOT NULL,      -- buy | sell; the day it happened
+  qty REAL NOT NULL, price REAL NOT NULL, charges REAL NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '',   -- as they were on that day
+  opening INTEGER NOT NULL DEFAULT 0,             -- 1: owned already, at this average; d is only the day it was written down
+  by_ TEXT NOT NULL DEFAULT '', via TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL, trashed_at REAL
+);
+CREATE INDEX IF NOT EXISTS trades_id ON trades(id, d);
+
 CREATE TABLE IF NOT EXISTS picks(
   n INTEGER PRIMARY KEY AUTOINCREMENT, d TEXT NOT NULL, horizon TEXT NOT NULL, id TEXT NOT NULL, rank INTEGER NOT NULL,
   score REAL NOT NULL, price REAL NOT NULL, bench REAL, plan TEXT NOT NULL DEFAULT '{}', card TEXT NOT NULL DEFAULT '{}',

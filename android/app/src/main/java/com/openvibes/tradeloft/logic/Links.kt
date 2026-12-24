@@ -22,7 +22,7 @@ object Links {
                 rest == "decisions" -> "decisions"
                 else -> "research"
             }
-            "watchlist", "today", "market", "alerts", "watches", "tasks", "settings" -> head
+            "watchlist", "portfolio", "today", "market", "alerts", "watches", "tasks", "settings" -> head
             "" -> "today"
             else -> null
         }
