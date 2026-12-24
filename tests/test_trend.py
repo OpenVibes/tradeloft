@@ -1,7 +1,9 @@
 """An uptrend that becomes a downtrend is the first thing Tradeloft has to notice."""
 import math
+from datetime import datetime, timedelta
 
 from tradeloft_server import trend
+from tradeloft_server.market import IST
 
 from .conftest import bars
 
@@ -41,7 +43,16 @@ def test_too_little_history_says_so():
 
 
 def test_live_price_only_says_what_would_be(loft):
-    t = loft.trend("NSE:OJAVI", live=True)
-    assert t["d"] <= loft.m.bars("NSE:OJAVI")[-1]["d"]
-    doc = loft.chart("NSE:OJAVI", "1Y")
-    assert doc["live"] and doc["bars"][-1][0] > t["d"] and len(doc["s50"]) == len(doc["bars"]) - 1
+    me, db = "NSE:OJAVI", loft.m.db
+    last, was = loft.m.bars(me)[-1]["d"], db.val("SELECT at FROM quotes WHERE id=?", (me,))
+    at = lambda days: (datetime.fromisoformat(last).replace(hour=11, tzinfo=IST) + timedelta(days=days)).timestamp()  # noqa: E731
+    try:
+        db.x("UPDATE quotes SET at=? WHERE id=?", (at(1), me))          # the market is open: a price from the day after the last finished one
+        assert loft.trend(me, live=True)["d"] <= last
+        doc = loft.chart(me, "1Y")
+        assert doc["live"] and doc["bars"][-1][0] > last and len(doc["s50"]) == len(doc["bars"]) - 1
+        db.x("UPDATE quotes SET at=? WHERE id=?", (at(0), me))          # after the close that day is finished, and nothing is added twice
+        doc = loft.chart(me, "1Y")
+        assert not doc["live"] and doc["bars"][-1][0] == last and len(doc["s50"]) == len(doc["bars"])
+    finally:
+        db.x("UPDATE quotes SET at=? WHERE id=?", (was, me))

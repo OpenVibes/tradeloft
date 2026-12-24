@@ -11,6 +11,8 @@
 </p>
 
 <p align="center">
+  <a href="https://tradeloft-app.vercel.app"><b>Website</b></a> ·
+  <a href="https://tradeloft-app.vercel.app/#film"><b>Film</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#connect-an-agent">Connect an agent</a> ·
   <a href="#where-the-data-comes-from">Data sources</a> ·
@@ -65,11 +67,11 @@ The web app fits a phone's screen, and there is an Android app (10 or newer) in 
 |---|---|---|---|
 | <img src="docs/screenshots/app-today.webp" alt="Android app, Today: what needs your eyes"> | <img src="docs/screenshots/app-stock.webp" alt="Android app, a stock with the reason for today's move and its trend under the price"> | <img src="docs/screenshots/app-picks.webp" alt="Android app, a pick with reasons, the case against and a plan"> | <img src="docs/screenshots/app-compare.webp" alt="Android app, two stocks over six horizons and who is clearly ahead"> |
 
-Build it with `android/build.sh debug`, or `release` with a signing key made by `android/make-key.sh`.
+The [latest release](https://github.com/OpenVibes/tradeloft/releases/latest) has it as `Tradeloft-android.apk`. To build it yourself: `android/build.sh debug`, or `release` with a signing key made by `android/make-key.sh`.
 
 ## Quick start
 
-You need Docker with Compose v2 on a machine you own. [Ollama](https://ollama.com) on the same machine is optional: with it, a small local model reads headlines and writes short notes.
+The repository is private for now, so cloning takes an account with access. You need Docker with Compose v2 on a machine you own. [Ollama](https://ollama.com) on the same machine is optional: with it, a small local model reads headlines and writes short notes.
 
 ```bash
 git clone https://github.com/OpenVibes/tradeloft
@@ -193,12 +195,14 @@ tradeloft_server/   server, MCP tools, runner
   swing/            Indian delivery rules: setups, costs, trading calendar, replays
   data/             seed lists, feeds, tested links from abroad
   web/app/          the web app (plain ES modules)
+  web/landing/      the page every server shows at "/", also the website
 server/             Docker files and deploy.sh
+site/               deploys that page to Vercel
 android/            the phone app (Kotlin, Compose)
 CONTRACT.md         the API the apps rely on
 ```
 
-`server/deploy.sh <ssh-host>` copies the project to a server, builds it, runs the tests in the image and restarts only if they pass.
+`server/deploy.sh <ssh-host>` copies the project to a server, builds it, runs the tests in the image and restarts only if they pass. `site/deploy.sh preview` puts the page on a Vercel preview address, and `site/deploy.sh` on https://tradeloft-app.vercel.app.
 
 ## Licence
 

@@ -61,7 +61,5 @@ function close() {
 $$(".t").forEach((t) => { t.onclick = () => open(+t.dataset.n); });
 addEventListener("keydown", (e) => { if (!shown) return; if (e.key === "Escape") close(); else if (e.key === "ArrowRight") turn(1); else if (e.key === "ArrowLeft") turn(-1); });
 
-$$(".copy").forEach((b) => { b.onclick = async () => { const text = $("pre", b.parentNode).textContent; try { await navigator.clipboard.writeText(text); } catch { const a = document.createElement("textarea"); a.value = text; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); } b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1600); }; });
-
-// Served by a running Tradeloft, the buttons open it. On the public page they lead to the setup.
-fetch("/api/v1/health").then((r) => r.ok ? r.json() : null).then((h) => { if (h?.app === "tradeloft") $$("[data-app]").forEach((a) => { a.href = "/app/"; a.textContent = "Open the app"; }); }).catch(() => {});
+// Served by a running Tradeloft, the buttons open it. The public page has no server behind it.
+if (!/\.(vercel\.app|servewell\.site)$/.test(location.hostname)) fetch("/api/v1/health").then((r) => r.ok ? r.json() : null).then((h) => { if (h?.app === "tradeloft") $$("[data-app]").forEach((a) => { a.href = "/app/"; a.textContent = "Open the app"; }); }).catch(() => {});

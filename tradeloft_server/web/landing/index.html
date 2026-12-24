@@ -8,14 +8,19 @@
 <meta name="theme-color" content="#14343b">
 <meta property="og:title" content="Tradeloft: get your ducks in a row">
 <meta property="og:description" content="A self-hosted research desk for Indian stocks and whatever moves them from abroad.">
-<meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tradeloft-app.vercel.app/">
+<meta property="og:image" content="https://tradeloft-app.vercel.app/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preload" href="assets/anek.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top"><a class="brand" href="#top"><img src="assets/icon.svg" width="34" height="34" alt=""><span>Tradeloft</span></a><nav aria-label="Page"><a href="#look">Look inside</a><a href="#wont">Limits</a><a href="#run">Run it</a></nav><a class="btn small" href="#run" data-app>Run your own</a></header>
+<header class="top"><a class="brand" href="#top"><img src="assets/icon.svg" width="34" height="34" alt=""><span>Tradeloft</span></a><nav aria-label="Page"><a href="#film">Film</a><a href="#look">Look inside</a><a href="#wont">Limits</a><a href="#run">How it runs</a></nav><a class="btn small" href="#beta" data-app>Private beta</a></header>
 
 <main>
 <div class="story" id="top">
@@ -23,7 +28,7 @@
   <section class="beat hero"><div class="say">
     <h1>Get your ducks in a row.</h1>
     <p>A research desk for Indian stocks, and for whatever moves them from abroad. It runs on your own server.</p>
-    <p class="do"><a class="btn" href="#run" data-app>Run your own</a><button class="link" type="button" data-quack>Say hello to the ducks</button></p>
+    <p class="do"><a class="btn" href="#film" data-app>Watch the film</a><button class="link" type="button" data-quack>Say hello to the ducks</button></p>
   </div><p class="hint"><span class="mouse">Drag a duck. The strip is your view of a stock, the ducks are your reasons.</span><span class="touch">Tap a duck. The strip is your view of a stock, the ducks are your reasons.</span></p></section>
   <section class="beat left"><div class="say">
     <h2>One view, from tomorrow to ten years.</h2>
@@ -48,6 +53,11 @@
 </div>
 
 <div class="paper">
+  <section class="film" id="film">
+    <h2>Half a minute with the ducks</h2>
+    <video controls playsinline preload="none" poster="assets/film.jpg" width="1920" height="1080" aria-label="The Tradeloft film: ducks hold a strip of wood in place, watch the app, hear when a reason breaks, ride an oil shock and stand in a row"><source src="assets/film.mp4" type="video/mp4"></video>
+  </section>
+
   <section class="look" id="look">
     <h2>Look inside</h2>
     <p class="lead">Pictures from the built-in demo. Every company, price and headline in them is invented.</p>
@@ -69,20 +79,23 @@
   </section>
 
   <section class="run" id="run">
-    <h2>Run your own</h2>
-    <p class="lead">You need Docker on a machine you own. No account anywhere else, and it works before you add a single API key.</p>
+    <h2>How it runs</h2>
+    <p class="lead">On a machine you own, in Docker. No account anywhere else, and it works before you add a single API key.</p>
     <ol>
-      <li><b>Start the server</b><div class="code"><pre>git clone https://github.com/OpenVibes/tradeloft
-cd tradeloft/server
-docker compose up -d --build</pre><button type="button" class="copy">Copy</button></div></li>
-      <li><b>Open it and make your account</b><p>Go to <code>http://&lt;server&gt;:8720/app/</code>. The first account owns the server, then sign-up closes. Keep it on a private network such as Tailscale.</p></li>
-      <li><b>Give your agent the tools</b><div class="code"><pre>claude mcp add --transport http -s user tradeloft http://&lt;server&gt;:8720/mcp --header "Authorization: Bearer tlk_…"</pre><button type="button" class="copy">Copy</button></div></li>
+      <li><b>The server keeps watch</b><p>It fetches prices, filings and news day and night, dates every turn of a trend, and closes the books after the market does. You open it in a browser, and only over your own private network.</p></li>
+      <li><b>Your agents get the tools</b><p>One address gives Claude, Codex or a local model 52 tools to read, compare and write with. Whatever they write waits for you as a draft.</p></li>
+      <li><b>Your phone rings when it matters</b><p>The Android app talks to your server and nobody else's. It rings for what you said is urgent. The rest waits in the list, or for the note after the close.</p></li>
     </ol>
+  </section>
+
+  <section class="beta" id="beta">
+    <h2>It's a private beta</h2>
+    <p class="lead">Tradeloft follows one home server's watchlist for now. If you'd like to see what else runs there, <a href="https://servewell.site/">the other apps are here</a>.</p>
   </section>
 </div>
 </main>
 
-<footer><img src="assets/icon.svg" width="44" height="44" alt=""><p>MIT licensed. Part of OpenVibes. Not affiliated with NSE, BSE or any data provider. Not investment advice.</p><p><a href="https://github.com/OpenVibes/tradeloft">Source on GitHub</a></p></footer>
+<footer><img src="assets/icon.svg" width="44" height="44" alt=""><p>Part of OpenVibes. Not affiliated with NSE, BSE or any data provider. Not investment advice.</p></footer>
 <script type="module" src="main.js"></script>
 </body>
 </html>
