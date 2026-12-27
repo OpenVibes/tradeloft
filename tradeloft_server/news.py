@@ -382,7 +382,7 @@ class News:
 
     # ------------------------------------------------------------ giving stories out
 
-    def list(self, targets: list[str] | None = None, query: str = "", kind: str = "", since: float | None = None, limit: int = 40, before: float | None = None, region: str = "") -> list[dict[str, Any]]:
+    def list(self, targets: list[str] | None = None, query: str = "", kind: str = "", since: float | None = None, limit: int = 40, before: float | None = None, region: str = "", span: Any = None) -> list[dict[str, Any]]:
         sql, args = "SELECT n.* FROM news n WHERE n.same_as IS NULL", []
         if targets is not None:
             if not targets:
@@ -396,6 +396,10 @@ class News:
             if v:
                 sql += " AND " + cond
                 args.append(v)
+        if span:
+            more, targs = span.sql("n.at", "n.got_at")
+            sql += more
+            args += targs
         rows = self.db.q(sql + " ORDER BY n.at DESC LIMIT ?", (*args, max(1, min(200, limit))))
         return self.dress(rows)
 
@@ -423,8 +427,12 @@ class News:
                 raise Invalid("There are no stories in that feed.")
         except SourceError as e:
             raise Invalid(f"Couldn't read that feed: {e}") from e
-        self.db.x("INSERT OR IGNORE INTO feeds(name,url,region) VALUES(?,?,?)", (name.strip()[:60] or host, url.strip(), region))
-        self.db.log(a, "feed.add", host)
+        from . import changes  # noqa: PLC0415
+        with self.db.tx():
+            cur = self.db.x("INSERT OR IGNORE INTO feeds(name,url,region) VALUES(?,?,?)", (name.strip()[:60] or host, url.strip(), region))
+            if cur.rowcount:
+                aid = self.db.log(a, "feed.add", host)
+                changes.record(self.db, a, "feed.created", f"feed:{cur.lastrowid}", changes.safe_title(host, "News feed"), "Added a news feed", activity_id=aid)
 
     def feeds(self) -> list[dict[str, Any]]:
         return [{"id": f["id"], "name": f["name"], "url": f["url"], "region": f["region"], "topics": jload(f["topics"], []), "on": bool(f["on_"]), "every_minutes": f["every_minutes"], "checked_at": iso(f["checked_at"]),

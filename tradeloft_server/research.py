@@ -9,8 +9,8 @@ import time
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from . import company, outlook
-from .db import Actor, Conflict, Forbidden, Invalid, NotFound, iso, jdump, jload, short
+from . import changes, company, outlook
+from .db import Actor, Conflict, Forbidden, Invalid, NotFound, iso, jdump, jload, now, short
 from .loft import Loft
 from .market import BENCH, IST
 from .portfolio import amount
@@ -104,7 +104,7 @@ class Research(Loft):
     def page(self, ref: str | int) -> dict[str, Any]:
         return self.page_out(self._page(ref))
 
-    def pages(self, kind: str = "", query: str = "", stock: str = "", status: str = "", limit: int = 100) -> list[dict[str, Any]]:
+    def pages(self, kind: str = "", query: str = "", stock: str = "", status: str = "", limit: int = 100, span: changes.Span | None = None) -> list[dict[str, Any]]:
         sql, args = "SELECT * FROM pages WHERE trashed_at IS NULL", []
         for cond, v in (("kind=?", kind), ("status=?", status)):
             if v:
@@ -116,6 +116,10 @@ class Research(Loft):
         if stock:
             sql += " AND targets LIKE ?"
             args.append(f'%"{self.m.resolve(stock)["id"]}"%')
+        if span:
+            more, targs = span.sql("created_at", "updated_at")
+            sql += more
+            args += targs
         return [self.page_out(p, False) for p in self.db.q(sql + " ORDER BY updated_at DESC LIMIT ?", (*args, max(1, min(300, limit))))]
 
     def pages_about(self, id_: str) -> list[dict[str, Any]]:
@@ -129,17 +133,18 @@ class Research(Loft):
             raise Invalid("Page kinds: " + ", ".join(PAGE_KINDS))
         if len(body) > 200_000:
             raise Invalid("That page is too long.")
-        ids, t = self.m.ids(stocks or []), time.time()
+        ids, t = self.m.ids(stocks or []), now()
         fs, src = self._facts(facts), self._sources(sources)
         status = "kept" if a.via in ("web", "tradeloft") else "draft"
         with self.db.tx():
             n = self.db.x("INSERT INTO pages(slug,kind,title,body,targets,facts,sources,status,by_,via,task,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                           (self._slug("pages", title), kind, title, body, jdump(ids), jdump(fs), jdump(src), status, a.who, a.via, task, t, t)).lastrowid
             self.db.x("INSERT INTO page_versions(page,version,title,body,facts,by_,at,note) VALUES(?,1,?,?,?,?,?,'First version')", (n, title, body, jdump(fs), a.who, t))
-            self.db.log(a, "page.add", str(n), {"title": title}, {"do": "trash", "table": "pages", "id": n})
-        if collection:
-            self.collect(a, collection, "page", str(n))
-        self.bus.publish({"kind": "page", "id": n})
+            aid = self.db.log(a, "page.add", str(n), {"title": title}, {"do": "trash", "table": "pages", "id": n})
+            changes.record(self.db, a, "page.created", f"page:{n}", changes.safe_title(title, changes.page_fallback(kind, title)), "Daily brief" if kind == "brief" else "Created", activity_id=aid, at=t)
+            if collection:
+                self.collect(a, collection, "page", str(n))
+            self.db.after(lambda: self.bus.publish({"kind": "page", "id": n}))
         return self.page(n)
 
     @staticmethod
@@ -167,13 +172,17 @@ class Research(Loft):
         text = new["title"] != p["title"] or new["body"] != p["body"] or facts is not None
         if text and a.via not in ("web", "tradeloft"):
             new["status"] = "draft"                       # an agent's change is looked at again
-        v, t = p["version"] + (1 if text else 0), time.time()
+        if all(new[k] == p[k] for k in new) and not text:
+            return self.page(p["id"])
+        v, t = p["version"] + (1 if text else 0), now()
+        sm = "Updated" if text else ("Kept" if status == "kept" else "Set back to draft" if status == "draft" else "Updated")
         with self.db.tx():
             self.db.x(f"UPDATE pages SET {','.join(k + '=?' for k in new)}, version=?, updated_at=? WHERE id=?", (*new.values(), v, t, p["id"]))
             if text:
                 self.db.x("INSERT INTO page_versions(page,version,title,body,facts,by_,at,note) VALUES(?,?,?,?,?,?,?,?)", (p["id"], v, new["title"], new["body"], new["facts"], a.who, t, note.strip()[:200]))
-            self.db.log(a, "page.edit" if text else "page." + (status or "edit"), str(p["id"]), {"title": new["title"]}, {"do": "restore", "table": "pages", "id": p["id"], "row": {k: p[k] for k in new}})
-        self.bus.publish({"kind": "page", "id": p["id"]})
+            aid = self.db.log(a, "page.edit" if text else "page." + (status or "edit"), str(p["id"]), {"title": new["title"]}, {"do": "restore", "table": "pages", "id": p["id"], "row": {k: p[k] for k in new}})
+            changes.record(self.db, a, "page.updated", f"page:{p['id']}", changes.safe_title(new["title"], changes.page_fallback(p["kind"], new["title"])), sm, activity_id=aid, at=t)
+            self.db.after(lambda: self.bus.publish({"kind": "page", "id": p["id"]}))
         return self.page(p["id"])
 
     def page_version(self, ref: str | int, version: int) -> dict[str, Any]:
@@ -201,21 +210,25 @@ class Research(Loft):
                 clean[-1]["by"] = wrote.get((q, clean[-1]["id"], clean[-1]["text"]), a.who)
         chosen = {h: self.m.resolve(v)["id"] for h, v in (picks or {}).items() if h in outlook.HORIZONS and v}
         names = self.m.names(ids)
+        t = now()
         row = {"name": name.strip()[:120] or (old["name"] if old else " vs ".join(names[i]["symbol"] for i in ids)), "question": question.strip()[:300] or (old["question"] if old else ""), "targets": jdump(ids),
                "cells": jdump(clean) if cells is not None else (old["cells"] if old else "[]"), "verdict": verdict.strip()[:6000] or (old["verdict"] if old else ""), "verdict_by": a.who if verdict.strip() else (old["verdict_by"] if old else ""),
-               "picks": jdump(chosen) if picks is not None else (old["picks"] if old else "{}"), "updated_at": time.time(), "status": "kept" if a.via == "web" else "draft"}
-        if old:
-            self.db.x(f"UPDATE comparisons SET {','.join(k + '=?' for k in row)} WHERE id=?", (*row.values(), id))
-            self.db.log(a, "comparison.edit", str(id), {"name": row["name"]}, {"do": "restore", "table": "comparisons", "id": id, "row": {k: old[k] for k in row}})
-            n = id
-        else:
-            quotes = self.m.quotes(ids)
-            row |= {"frozen": jdump({"at": iso(time.time()), "price": {i: quotes[i]["price"] for i in ids if i in quotes}}), "by_": a.who, "via": a.via, "created_at": time.time()}
-            n = self.db.x(f"INSERT INTO comparisons({','.join(row)}) VALUES({','.join('?' * len(row))})", tuple(row.values())).lastrowid
-            self.db.log(a, "comparison.add", str(n), {"name": row["name"]}, {"do": "trash", "table": "comparisons", "id": n})
-        if collection:
-            self.collect(a, collection, "comparison", str(n))
-        self.bus.publish({"kind": "comparison", "id": n})
+               "picks": jdump(chosen) if picks is not None else (old["picks"] if old else "{}"), "updated_at": t, "status": "kept" if a.via == "web" else "draft"}
+        quotes = None if old else self.m.quotes(ids)
+        with self.db.tx():
+            if old:
+                self.db.x(f"UPDATE comparisons SET {','.join(k + '=?' for k in row)} WHERE id=?", (*row.values(), id))
+                aid = self.db.log(a, "comparison.edit", str(id), {"name": row["name"]}, {"do": "restore", "table": "comparisons", "id": id, "row": {k: old[k] for k in row}})
+                changes.record(self.db, a, "comparison.updated", f"comparison:{id}", changes.safe_title(row["name"], "Comparison"), "Updated", activity_id=aid, at=t)
+                n = id
+            else:
+                row |= {"frozen": jdump({"at": iso(t), "price": {i: quotes[i]["price"] for i in ids if i in (quotes or {})}}), "by_": a.who, "via": a.via, "created_at": t}
+                n = self.db.x(f"INSERT INTO comparisons({','.join(row)}) VALUES({','.join('?' * len(row))})", tuple(row.values())).lastrowid
+                aid = self.db.log(a, "comparison.add", str(n), {"name": row["name"]}, {"do": "trash", "table": "comparisons", "id": n})
+                changes.record(self.db, a, "comparison.created", f"comparison:{n}", changes.safe_title(row["name"], "Comparison"), "Created", activity_id=aid, at=t)
+            if collection:
+                self.collect(a, collection, "comparison", str(n))
+            self.db.after(lambda: self.bus.publish({"kind": "comparison", "id": n}))
         return self.comparison(n, full=False)
 
     def _comparison(self, n: int) -> dict[str, Any]:
@@ -240,14 +253,19 @@ class Research(Loft):
         c = self.comparison_out(self._comparison(n))
         return c | {"live": self.compare([s["id"] for s in c["stocks"]], span)} if full else c
 
-    def comparisons(self) -> list[dict[str, Any]]:
-        return [self.comparison_out(c) for c in self.db.q("SELECT * FROM comparisons WHERE trashed_at IS NULL ORDER BY updated_at DESC LIMIT 200")]
+    def comparisons(self, span: changes.Span | None = None) -> list[dict[str, Any]]:
+        more, args = span.sql("created_at", "updated_at") if span else ("", [])
+        return [self.comparison_out(c) for c in self.db.q(f"SELECT * FROM comparisons WHERE trashed_at IS NULL{more} ORDER BY updated_at DESC LIMIT 200", args)]
 
     def keep_comparison(self, a: Actor, n: int) -> dict[str, Any]:
-        self._comparison(n)
+        c = self._comparison(n)
         if a.via != "web":
             raise Forbidden("Only a person can keep a comparison.")
-        self.db.x("UPDATE comparisons SET status='kept' WHERE id=?", (n,))
+        if c["status"] != "kept":
+            t = now()
+            with self.db.tx():
+                self.db.x("UPDATE comparisons SET status='kept', updated_at=? WHERE id=?", (t, n))
+                changes.record(self.db, a, "comparison.updated", f"comparison:{n}", changes.safe_title(c["name"], "Comparison"), "Kept", at=t)
         return self.comparison(n, False)
 
     # ------------------------------------------------------------ collections
@@ -264,57 +282,84 @@ class Research(Loft):
             raise Invalid("Give the collection a name.")
         if self.db.val("SELECT 1 FROM collections WHERE lower(name)=? AND trashed_at IS NULL", (name.lower(),)):
             raise Conflict("There is a collection with that name.")
-        n = self.db.x("INSERT INTO collections(slug,name,about,color,by_,created_at,updated_at) VALUES(?,?,?,?,?,?,?)", (self._slug("collections", name), name, about.strip()[:600], color[:20], a.who, time.time(), time.time())).lastrowid
-        self.db.log(a, "collection.add", str(n), {"name": name}, {"do": "trash", "table": "collections", "id": n})
+        t = now()
+        with self.db.tx():
+            n = self.db.x("INSERT INTO collections(slug,name,about,color,by_,created_at,updated_at) VALUES(?,?,?,?,?,?,?)", (self._slug("collections", name), name, about.strip()[:600], color[:20], a.who, t, t)).lastrowid
+            aid = self.db.log(a, "collection.add", str(n), {"name": name}, {"do": "trash", "table": "collections", "id": n})
+            changes.record(self.db, a, "collection.created", f"collection:{n}", changes.safe_title(name, "Collection"), "Created", activity_id=aid, at=t)
         return self.collection(n)
 
     def edit_collection(self, a: Actor, ref: str | int, name: str | None = None, about: str | None = None, color: str | None = None) -> dict[str, Any]:
         c = self._collection(ref)
         new = {"name": (name or c["name"]).strip()[:80], "about": c["about"] if about is None else about.strip()[:600], "color": c["color"] if color is None else color[:20]}
-        self.db.x("UPDATE collections SET name=?, about=?, color=?, updated_at=? WHERE id=?", (*new.values(), time.time(), c["id"]))
-        self.db.log(a, "collection.edit", str(c["id"]), {"name": new["name"]}, {"do": "restore", "table": "collections", "id": c["id"], "row": {k: c[k] for k in new}})
+        if any(new[k] != c[k] for k in new):
+            t = now()
+            with self.db.tx():
+                self.db.x("UPDATE collections SET name=?, about=?, color=?, updated_at=? WHERE id=?", (*new.values(), t, c["id"]))
+                aid = self.db.log(a, "collection.edit", str(c["id"]), {"name": new["name"]}, {"do": "restore", "table": "collections", "id": c["id"], "row": {k: c[k] for k in new}})
+                changes.record(self.db, a, "collection.updated", f"collection:{c['id']}", changes.safe_title(new["name"], "Collection"), "Updated", activity_id=aid, at=t)
         return self.collection(c["id"])
 
     def collect(self, a: Actor, ref: str | int, kind: str, item: str, remove: bool = False) -> dict[str, Any]:
         """Put a page, comparison or stock in a collection (made when it's new), or take it out."""
         if kind not in ("page", "comparison", "stock"):
             raise Invalid("A collection holds pages, comparisons and stocks.")
-        try:
-            c = self._collection(ref)
-        except NotFound:
+        with self.db.tx():
+            try:
+                c = self._collection(ref)
+            except NotFound:
+                if remove:
+                    raise
+                c = self.new_collection(a, str(ref))
+            key = str(self._page(item)["id"]) if kind == "page" else str(self._comparison(int(item))["id"]) if kind == "comparison" else self.m.resolve(item)["id"]
+            t = now()
             if remove:
-                raise
-            c = self.new_collection(a, str(ref))
-        key = str(self._page(item)["id"]) if kind == "page" else str(self._comparison(int(item))["id"]) if kind == "comparison" else self.m.resolve(item)["id"]
-        if remove:
-            self.db.x("DELETE FROM collection_items WHERE collection=? AND kind=? AND ref=?", (c["id"], kind, key))
-        else:
-            self.db.x("INSERT OR IGNORE INTO collection_items(collection,kind,ref,pos,added_at) VALUES(?,?,?,(SELECT COALESCE(MAX(pos),0)+1 FROM collection_items WHERE collection=?),?)", (c["id"], kind, key, c["id"], time.time()))
-        self.db.x("UPDATE collections SET updated_at=? WHERE id=?", (time.time(), c["id"]))
-        self.db.log(a, "collection.out" if remove else "collection.in", str(c["id"]), {"kind": kind, "ref": key})
+                changed = self.db.x("DELETE FROM collection_items WHERE collection=? AND kind=? AND ref=?", (c["id"], kind, key)).rowcount
+            else:
+                changed = self.db.x("INSERT OR IGNORE INTO collection_items(collection,kind,ref,pos,added_at) VALUES(?,?,?,(SELECT COALESCE(MAX(pos),0)+1 FROM collection_items WHERE collection=?),?)", (c["id"], kind, key, c["id"], t)).rowcount
+            if changed:
+                self.db.x("UPDATE collections SET updated_at=? WHERE id=?", (t, c["id"]))
+                aid = self.db.log(a, "collection.out" if remove else "collection.in", str(c["id"]), {"kind": kind, "ref": key})
+                changes.record(self.db, a, "collection.updated", f"collection:{c['id']}", changes.safe_title(c["name"], "Collection"), "Removed an item" if remove else "Added an item", activity_id=aid, at=t)
         return self.collection(c["id"])
 
-    def collection(self, ref: str | int) -> dict[str, Any]:
+    def collection(self, ref: str | int, span: changes.Span | None = None) -> dict[str, Any]:
         c = self._collection(ref)
         items = self.db.q("SELECT * FROM collection_items WHERE collection=? ORDER BY pos", (c["id"],))
         got = lambda k: [i["ref"] for i in items if i["kind"] == k]  # noqa: E731
-        pages = [self.page_out(p, False) for i in got("page") for p in self.db.q("SELECT * FROM pages WHERE id=? AND trashed_at IS NULL", (i,))]
-        comps = [self.comparison_out(x) for i in got("comparison") for x in self.db.q("SELECT * FROM comparisons WHERE id=? AND trashed_at IS NULL", (i,))]
-        return {"id": c["id"], "slug": c["slug"], "name": c["name"], "about": c["about"], "color": c["color"], "by": c["by_"], "updated_at": iso(c["updated_at"]), "pages": pages, "comparisons": comps, "stocks": self.tiles(got("stock"))}
+        more, targs = span.sql("created_at", "updated_at") if span else ("", [])
+        pages = [self.page_out(p, False) for i in got("page") for p in self.db.q(f"SELECT * FROM pages WHERE id=? AND trashed_at IS NULL{more}", (i, *targs))]
+        comps = [self.comparison_out(x) for i in got("comparison") for x in self.db.q(f"SELECT * FROM comparisons WHERE id=? AND trashed_at IS NULL{more}", (i, *targs))]
+        return {"id": c["id"], "slug": c["slug"], "name": c["name"], "about": c["about"], "color": c["color"], "by": c["by_"], "created_at": iso(c["created_at"]), "updated_at": iso(c["updated_at"]), "pages": pages, "comparisons": comps, "stocks": self.tiles(got("stock"))}
 
-    def collections(self) -> list[dict[str, Any]]:
+    def collections(self, span: changes.Span | None = None) -> list[dict[str, Any]]:
+        more, args = span.sql("created_at", "updated_at") if span else ("", [])
         out = []
-        for c in self.db.q("SELECT * FROM collections WHERE trashed_at IS NULL ORDER BY updated_at DESC"):
+        for c in self.db.q(f"SELECT * FROM collections WHERE trashed_at IS NULL{more} ORDER BY updated_at DESC", args):
             n = {r["kind"]: r["n"] for r in self.db.q("SELECT kind,COUNT(*) AS n FROM collection_items WHERE collection=? GROUP BY kind", (c["id"],))}
-            out.append({"id": c["id"], "slug": c["slug"], "name": c["name"], "about": c["about"], "color": c["color"], "pages": n.get("page", 0), "comparisons": n.get("comparison", 0), "stocks": n.get("stock", 0), "updated_at": iso(c["updated_at"])})
+            out.append({"id": c["id"], "slug": c["slug"], "name": c["name"], "about": c["about"], "color": c["color"], "pages": n.get("page", 0), "comparisons": n.get("comparison", 0), "stocks": n.get("stock", 0), "created_at": iso(c["created_at"]), "updated_at": iso(c["updated_at"])})
         return out
 
     def remove(self, a: Actor, table: str, n: int) -> None:
         """Into the trash; the activity log can bring it back."""
         key = UNDOABLE[table]
-        if not self.db.x(f"UPDATE {table} SET trashed_at=? WHERE {key}=? AND trashed_at IS NULL", (time.time(), n)).rowcount:
+        row = self.db.one(f"SELECT * FROM {table} WHERE {key}=? AND trashed_at IS NULL", (n,))
+        if not row:
             raise NotFound("Nothing there to remove.")
-        self.db.log(a, table.rstrip("s") + ".remove", str(n), {}, {"do": "untrash", "table": table, "id": n})
+        t = now()
+        with self.db.tx():
+            self.db.x(f"UPDATE {table} SET trashed_at=? WHERE {key}=? AND trashed_at IS NULL", (t, n))
+            aid = self.db.log(a, table.rstrip("s") + ".remove", str(n), {}, {"do": "untrash", "table": table, "id": n})
+            if table == "pages":
+                changes.record(self.db, a, "page.deleted", f"page:{n}", changes.safe_title(row["title"], changes.page_fallback(row["kind"], row["title"])), "Moved to the trash", activity_id=aid, at=t)
+            elif table == "comparisons":
+                changes.record(self.db, a, "comparison.deleted", f"comparison:{n}", changes.safe_title(row["name"], "Comparison"), "Moved to the trash", activity_id=aid, at=t)
+            elif table == "collections":
+                changes.record(self.db, a, "collection.deleted", f"collection:{n}", changes.safe_title(row["name"], "Collection"), "Moved to the trash", activity_id=aid, at=t)
+            elif table == "ducks":
+                changes.record(self.db, a, "evidence.deleted", f"evidence:{n}", changes.stock_name(self.db, row["id"]), "Moved to the trash", activity_id=aid, at=t)
+            elif table == "decisions":
+                changes.record(self.db, a, "decision.deleted", f"decision:{n}", changes.stock_name(self.db, row["id"]), "Moved to the trash", activity_id=aid, at=t)
 
     # ------------------------------------------------------------ ducks: what holds a view in place
 
@@ -331,9 +376,12 @@ class Research(Loft):
                 raise Invalid(f"'{metric}' can't be measured for this stock. Try pe, roe, profit_yoy, sales_yoy, price, return_1Y, volatility …")
         if by_date:
             date.fromisoformat(by_date)
-        n = self.db.x("INSERT INTO ducks(id,side,text,metric,op,value,by_date,horizon,weight,url,page,by_,via,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                      (i, side, text, metric, op if metric else "", value if metric else None, by_date or None, horizon, max(1, min(3, int(weight))), url[:900] if re.match(r"https?://", url or "") else "", page, a.who, a.via, time.time())).lastrowid
-        self.db.log(a, "duck.add", i, {"text": short(text, 90)}, {"do": "trash", "table": "ducks", "id": n})
+        t = now()
+        with self.db.tx():
+            n = self.db.x("INSERT INTO ducks(id,side,text,metric,op,value,by_date,horizon,weight,url,page,by_,via,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (i, side, text, metric, op if metric else "", value if metric else None, by_date or None, horizon, max(1, min(3, int(weight))), url[:900] if re.match(r"https?://", url or "") else "", page, a.who, a.via, t, t)).lastrowid
+            aid = self.db.log(a, "duck.add", i, {"text": short(text, 90)}, {"do": "trash", "table": "ducks", "id": n})
+            changes.record(self.db, a, "evidence.created", f"evidence:{n}", changes.stock_name(self.db, i), "Added evidence", activity_id=aid, at=t)
         self.check_ducks(i)
         return next(d for d in self.ducks(i) if d["n"] == n)
 
@@ -344,8 +392,12 @@ class Research(Loft):
         if status and (status not in ("open", "holding", "slipping", "lifted") or d["metric"]):
             raise Invalid("A measured duck sets its own status." if d["metric"] else "Status: open, holding, slipping or lifted.")
         new = {"status": status or d["status"], "text": (text or d["text"]).strip()[:400], "weight": max(1, min(3, int(weight or d["weight"]))), "value": d["value"] if value is None else value}
-        self.db.x("UPDATE ducks SET status=?, text=?, weight=?, value=?, checked_at=? WHERE n=?", (*new.values(), time.time(), n))
-        self.db.log(a, "duck.edit", d["id"], new, {"do": "restore", "table": "ducks", "id": n, "row": {k: d[k] for k in new}})
+        if any(new[k] != d[k] for k in new):
+            t = now()
+            with self.db.tx():
+                self.db.x("UPDATE ducks SET status=?, text=?, weight=?, value=?, checked_at=?, updated_at=? WHERE n=?", (*new.values(), t, t, n))
+                aid = self.db.log(a, "duck.edit", d["id"], new, {"do": "restore", "table": "ducks", "id": n, "row": {k: d[k] for k in new}})
+                changes.record(self.db, a, "evidence.updated", f"evidence:{n}", changes.stock_name(self.db, d["id"]), "Updated evidence", activity_id=aid, at=t)
         self.check_ducks(d["id"])
         return next(x for x in self.ducks(d["id"]) if x["n"] == n)
 
@@ -371,10 +423,12 @@ class Research(Loft):
     def duck_out(self, d: dict[str, Any]) -> dict[str, Any]:
         lab = company.LABELS.get(d["metric"], (d["metric"].replace("_", " "), "", ""))
         return {"n": d["n"], "id": d["id"], "side": d["side"], "text": d["text"], "metric": d["metric"], "metric_name": lab[0], "unit": lab[1], "op": d["op"], "value": d["value"], "by_date": d["by_date"], "horizon": d["horizon"], "weight": d["weight"],
-                "url": d["url"], "status": d["status"], "reading": round(d["reading"], 2) if d["reading"] is not None else None, "checked_at": iso(d["checked_at"]), "by": d["by_"], "via": d["via"], "created_at": iso(d["created_at"])}
+                "url": d["url"], "status": d["status"], "reading": round(d["reading"], 2) if d["reading"] is not None else None, "checked_at": iso(d["checked_at"]), "by": d["by_"], "via": d["via"], "created_at": iso(d["created_at"]),
+                "updated_at": iso(d.get("updated_at") or d["checked_at"] or d["created_at"])}
 
-    def ducks(self, id_: str) -> list[dict[str, Any]]:
-        return [self.duck_out(d) for d in self.db.q("SELECT * FROM ducks WHERE id=? AND trashed_at IS NULL ORDER BY side DESC, weight DESC, n", (id_,))]
+    def ducks(self, id_: str, span: changes.Span | None = None) -> list[dict[str, Any]]:
+        more, args = span.sql("created_at", "COALESCE(updated_at, checked_at, created_at)") if span else ("", [])
+        return [self.duck_out(d) for d in self.db.q(f"SELECT * FROM ducks WHERE id=? AND trashed_at IS NULL{more} ORDER BY side DESC, weight DESC, n", (id_, *args))]
 
     def slipping(self) -> list[dict[str, Any]]:
         rows = self.db.q("SELECT * FROM ducks WHERE trashed_at IS NULL AND side='for' AND status IN ('slipping','lifted') ORDER BY checked_at DESC LIMIT 8")
@@ -390,14 +444,18 @@ class Research(Loft):
         if len(reason.strip()) < 8:
             raise Invalid("Write one sentence on why. It's the part worth reading later.")
         q, b = self.m.quote(i), self.m.quote(BENCH.get(self.m.get(i)["market"], "IDX:SP500"))
-        n = self.db.x("INSERT INTO decisions(id,at,call,horizon,price,bench,reason,wrong_if,sure,review_on,by_) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                      (i, time.time(), call, horizon, q["price"] if q else None, b["price"] if b else None, reason.strip()[:1200], wrong_if.strip()[:600], max(50, min(99, int(sure))),
-                       review_on or (date.today() + timedelta(days=round(outlook.DAYS[horizon] * 1.45))).isoformat(), a.who)).lastrowid
-        self.db.log(a, "decision.add", i, {"call": call}, {"do": "trash", "table": "decisions", "id": n})
+        t = now()
+        with self.db.tx():
+            n = self.db.x("INSERT INTO decisions(id,at,call,horizon,price,bench,reason,wrong_if,sure,review_on,by_,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (i, t, call, horizon, q["price"] if q else None, b["price"] if b else None, reason.strip()[:1200], wrong_if.strip()[:600], max(50, min(99, int(sure))),
+                           review_on or (date.today() + timedelta(days=round(outlook.DAYS[horizon] * 1.45))).isoformat(), a.who, t)).lastrowid
+            aid = self.db.log(a, "decision.add", i, {"call": call}, {"do": "trash", "table": "decisions", "id": n})
+            changes.record(self.db, a, "decision.created", f"decision:{n}", changes.stock_name(self.db, i), "Recorded a decision", activity_id=aid, at=t)
         return next(d for d in self.decisions(i) if d["n"] == n)
 
-    def decisions(self, id_: str | None = None) -> list[dict[str, Any]]:
-        rows = self.db.q("SELECT * FROM decisions WHERE trashed_at IS NULL AND (? IS NULL OR id=?) ORDER BY at DESC LIMIT 200", (id_, id_))
+    def decisions(self, id_: str | None = None, span: changes.Span | None = None) -> list[dict[str, Any]]:
+        more, targs = span.sql("at", "COALESCE(updated_at, at)") if span else ("", [])
+        rows = self.db.q(f"SELECT * FROM decisions WHERE trashed_at IS NULL AND (? IS NULL OR id=?){more} ORDER BY at DESC LIMIT 200", (id_, id_, *targs))
         names = self.m.names(r["id"] for r in rows)
         out = []
         for r in rows:
@@ -406,24 +464,32 @@ class Research(Loft):
             r["price"] = r["price"] / self.m.growth(r["id"], self.saved_on(r["at"])) if r["price"] else r["price"]
             res = (q["price"] / r["price"] - 1) * 100 if q and r["price"] else None
             ben = (b["price"] / r["bench"] - 1) * 100 if b and r["bench"] else None
-            out.append({"n": r["n"], "id": r["id"], "symbol": ins["symbol"], "name": ins["name"], "at": iso(r["at"]), "call": r["call"], "horizon": r["horizon"], "price": r["price"], "reason": r["reason"], "wrong_if": r["wrong_if"], "sure": r["sure"], "review_on": r["review_on"],
+            out.append({"n": r["n"], "id": r["id"], "symbol": ins["symbol"], "name": ins["name"], "at": iso(r["at"]), "created_at": iso(r["at"]), "updated_at": iso(r.get("updated_at") or r["at"]),
+                        "call": r["call"], "horizon": r["horizon"], "price": r["price"], "reason": r["reason"], "wrong_if": r["wrong_if"], "sure": r["sure"], "review_on": r["review_on"],
                         "due": bool(r["review_on"] and r["review_on"] <= date.today().isoformat() and not r["lesson"]), "lesson": r["lesson"], "since_pct": round(res, 1) if res is not None else None, "market_pct": round(ben, 1) if ben is not None else None, "by": r["by_"]})
         return out
 
     def lesson(self, a: Actor, n: int, text: str) -> None:
-        if not self.db.x("UPDATE decisions SET lesson=? WHERE n=? AND trashed_at IS NULL", (text.strip()[:1200], n)).rowcount:
+        row = self.db.one("SELECT id, lesson FROM decisions WHERE n=? AND trashed_at IS NULL", (n,))
+        if not row:
             raise NotFound("No such decision.")
-        self.db.log(a, "decision.lesson", str(n))
+        clean = text.strip()[:1200]
+        t = now()
+        with self.db.tx():
+            self.db.x("UPDATE decisions SET lesson=?, updated_at=? WHERE n=? AND trashed_at IS NULL", (clean, t, n))
+            aid = self.db.log(a, "decision.lesson", str(n))
+            changes.record(self.db, a, "decision.updated", f"decision:{n}", changes.stock_name(self.db, row["id"]), "Added a lesson", activity_id=aid, at=t)
 
     # ------------------------------------------------------------ search and undo
 
-    def find(self, text: str) -> dict[str, Any]:
+    def find(self, text: str, span: changes.Span | None = None) -> dict[str, Any]:
         t = text.strip()
-        return {"stocks": self.m.search(t, 8), "pages": self.pages(query=t, limit=6) if len(t) > 1 else [], "collections": [c for c in self.collections() if t.lower() in c["name"].lower()][:4],
-                "comparisons": [{"id": c["id"], "name": c["name"]} for c in self.comparisons() if t.lower() in c["name"].lower()][:4]}
+        return {"stocks": self.m.search(t, 8), "pages": self.pages(query=t, limit=6, span=span) if len(t) > 1 else [], "collections": [c for c in self.collections(span=span) if t.lower() in c["name"].lower()][:4],
+                "comparisons": [{"id": c["id"], "name": c["name"]} for c in self.comparisons(span=span) if t.lower() in c["name"].lower()][:4]}
 
-    def activity(self, limit: int = 80) -> list[dict[str, Any]]:
-        rows = [{**r, "detail": jload(r["detail"], {})} for r in self.db.q("SELECT * FROM activity ORDER BY id DESC LIMIT ?", (max(1, min(400, limit)),))]
+    def activity(self, limit: int = 80, span: changes.Span | None = None) -> list[dict[str, Any]]:
+        more, targs = span.sql("t", "t") if span else ("", [])
+        rows = [{**r, "detail": jload(r["detail"], {})} for r in self.db.q(f"SELECT * FROM activity WHERE 1=1{more} ORDER BY id DESC LIMIT ?", (*targs, max(1, min(400, limit))))]
         return [{"id": r["id"], "at": iso(r["t"]), "who": r["who"], "via": r["via"], "action": r["action"], "text": self.said(r), "target": r["target"], "detail": r["detail"], "can_undo": bool(r["undo"]) and not r["undone_at"], "undone": bool(r["undone_at"])} for r in rows]
 
     def said(self, r: dict[str, Any]) -> str:
@@ -461,23 +527,29 @@ class Research(Loft):
         if not r or not u or r["undone_at"]:
             raise Invalid("That can't be undone.")
         t, key = u.get("table"), UNDOABLE.get(u.get("table") or "", "id")
+        ts = now()
         with self.db.tx():
             if u["do"] == "trash":
-                self.db.x(f"UPDATE {t} SET trashed_at=? WHERE {key}=?", (time.time(), u["id"]))
+                self.db.x(f"UPDATE {t} SET trashed_at=? WHERE {key}=?", (ts, u["id"]))
             elif u["do"] == "untrash":
                 self.db.x(f"UPDATE {t} SET trashed_at=NULL WHERE {key}=?", (u["id"],))
             elif u["do"] == "restore":
                 self.db.x(f"UPDATE {t} SET {','.join(k + '=?' for k in u['row'])} WHERE {key}=?", (*u["row"].values(), u["id"]))
+                if t in ("pages", "comparisons", "collections", "lists", "watches", "ducks"):
+                    self.db.x(f"UPDATE {t} SET updated_at=? WHERE {key}=?", (ts, u["id"]))
                 if t == "pages" and "body" in u["row"]:
                     v = self.db.val("SELECT MAX(version) FROM page_versions WHERE page=?", (u["id"],), 0) + 1
-                    self.db.x("UPDATE pages SET version=?, updated_at=? WHERE id=?", (v, time.time(), u["id"]))
-                    self.db.x("INSERT INTO page_versions(page,version,title,body,facts,by_,at,note) VALUES(?,?,?,?,?,?,?,'Undone')", (u["id"], v, u["row"]["title"], u["row"]["body"], u["row"]["facts"], a.who, time.time()))
+                    self.db.x("UPDATE pages SET version=?, updated_at=? WHERE id=?", (v, ts, u["id"]))
+                    self.db.x("INSERT INTO page_versions(page,version,title,body,facts,by_,at,note) VALUES(?,?,?,?,?,?,?,'Undone')", (u["id"], v, u["row"]["title"], u["row"]["body"], u["row"]["facts"], a.who, ts))
             elif u["do"] == "insert":
                 self.db.x(f"INSERT OR IGNORE INTO {t}({','.join(u['row'])}) VALUES({','.join('?' * len(u['row']))})", tuple(u["row"].values()))
             elif u["do"] == "trades":
                 self.portfolio.undo(u)
             elif u["do"] == "delete_item":
                 self.db.x("DELETE FROM list_items WHERE list=? AND id=?", (u["list"], u["id"]))
-            self.db.x("UPDATE activity SET undone_at=? WHERE id=?", (time.time(), n))
-        self.db.log(a, "undo", str(n), {"of": r["action"]})
+            self.db.x("UPDATE activity SET undone_at=? WHERE id=?", (ts, n))
+            aid = self.db.log(a, "undo", str(n), {"of": r["action"]})
+            told = changes._from_undo(self.db, {"target": str(n)})
+            if told:
+                changes.record(self.db, a, told[0], told[1], told[2], told[3], activity_id=aid, at=ts)
         return {"undone": r["action"]}

@@ -18,7 +18,8 @@ from typing import Any
 
 import numpy as np
 
-from .db import Actor, Invalid, NotFound, iso, low, nice
+from . import changes
+from .db import Actor, Invalid, NotFound, iso, low, nice, now
 from .market import BENCH, IST
 
 EPS = 1e-6
@@ -179,19 +180,21 @@ class Portfolio:
 
     def _insert(self, a: Actor, id_: str, side: str, qty: float, price: float, d: str, charges: float = 0.0, note: str = "", opening: bool = False, cur: str = "") -> int:
         return self.db.x("INSERT INTO trades(id,side,d,qty,price,charges,note,opening,cur,by_,via,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                         (id_, side, d, qty, price, charges, note.strip()[:300], int(opening), cur, a.who, a.via, time.time())).lastrowid
+                         (id_, side, d, qty, price, charges, note.strip()[:300], int(opening), cur, a.who, a.via, now())).lastrowid
 
     def check(self, ids: Any) -> None:
         for i in ids:
             self.replay(i, self.rows(i), strict=True)
 
     def _changed(self, ids: list[str], fresh: bool = False) -> None:
-        self.reset()
-        self.loft.bus.publish({"kind": "portfolio", "ids": ids})
-        if fresh and self.loft.st.offline:
-            self.warm(ids)
-        elif fresh:
-            threading.Thread(target=self.warm, args=(ids,), daemon=True).start()
+        def _finish() -> None:
+            self.reset()
+            self.loft.bus.publish({"kind": "portfolio", "ids": ids})
+            if fresh and self.loft.st.offline:
+                self.warm(ids)
+            elif fresh:
+                threading.Thread(target=self.warm, args=(ids,), daemon=True).start()
+        self.db.after(_finish)
 
     def warm(self, ids: list[str]) -> None:
         """Prices, history and trend of what was just added, so nobody waits for the next round."""
@@ -220,8 +223,9 @@ class Portfolio:
         with self.db.tx():
             n = self._insert(a, r["id"], side, q, p, d, c, note, cur=cur)
             self.check([r["id"]])
-            self.db.log(a, "trade.add", r["id"], {"side": side, "qty": q, "price": p, "d": d, "n": n, "cur": cur}, {"do": "trades", "ids": [r["id"]], "trash": [n], "untrash": []})
-        self._changed([r["id"]], fresh=True)
+            aid = self.db.log(a, "trade.add", r["id"], {"side": side, "qty": q, "price": p, "d": d, "n": n, "cur": cur}, {"do": "trades", "ids": [r["id"]], "trash": [n], "untrash": []})
+            changes.record(self.db, a, "holding.updated", f"holding:{r['id']}", r["name"], "Changed a holding", activity_id=aid)
+            self._changed([r["id"]], fresh=True)
         return self.one(r["id"]) or {"id": r["id"], "symbol": r["symbol"], "name": r["name"], "quantity": 0, "trades": self.trades(r["id"])}
 
     def hold(self, a: Actor, stock: str, quantity: Any, average_price: Any = None, note: str = "", currency: str = "", total: Any = None) -> dict[str, Any] | None:
@@ -234,8 +238,9 @@ class Portfolio:
         with self.db.tx():
             gone = self._trash([t["n"] for t in old])
             n = self._insert(a, i, "buy", q, p, self._day(None), 0, note, opening=True, cur=cur)
-            self.db.log(a, "holding.set", i, {"qty": q, "price": p, "again": bool(old), "cur": cur}, {"do": "trades", "ids": [i], "trash": [n], "untrash": gone})
-        self._changed([i], fresh=True)
+            aid = self.db.log(a, "holding.set", i, {"qty": q, "price": p, "again": bool(old), "cur": cur}, {"do": "trades", "ids": [i], "trash": [n], "untrash": gone})
+            changes.record(self.db, a, "holding.updated", f"holding:{i}", r["name"], "Changed a holding", activity_id=aid)
+            self._changed([i], fresh=True)
         return self.one(i)
 
     def drop(self, a: Actor, stock: str) -> None:
@@ -245,12 +250,13 @@ class Portfolio:
         if not old:
             raise NotFound(f"{self.m.get(i)['name']} isn't in the portfolio.")
         with self.db.tx():
-            self.db.log(a, "holding.remove", i, {}, {"do": "trades", "ids": [i], "trash": [], "untrash": self._trash([t["n"] for t in old])})
-        self._changed([i])
+            aid = self.db.log(a, "holding.remove", i, {}, {"do": "trades", "ids": [i], "trash": [], "untrash": self._trash([t["n"] for t in old])})
+            changes.record(self.db, a, "holding.deleted", f"holding:{i}", self.m.get(i)["name"], "Removed a holding", activity_id=aid)
+            self._changed([i])
 
     def _trash(self, ns: list[int], back: bool = False) -> list[int]:
         for n in ns:
-            self.db.x("UPDATE trades SET trashed_at=? WHERE n=?", (None if back else time.time(), n))
+            self.db.x("UPDATE trades SET trashed_at=? WHERE n=?", (None if back else now(), n))
         return ns
 
     def undo(self, u: dict[str, Any]) -> None:
@@ -291,8 +297,9 @@ class Portfolio:
             self._trash([n])
             k = self._insert(a, t["id"], new["side"], new["qty"], new["price"], new["d"], new["charges"], new["note"], new["opening"] and new["side"] == "buy", new["cur"])
             self.check([t["id"]])
-            self.db.log(a, "trade.edit", t["id"], {"n": k, "was": n}, {"do": "trades", "ids": [t["id"]], "trash": [k], "untrash": [n]})
-        self._changed([t["id"]])
+            aid = self.db.log(a, "trade.edit", t["id"], {"n": k, "was": n}, {"do": "trades", "ids": [t["id"]], "trash": [k], "untrash": [n]})
+            changes.record(self.db, a, "holding.updated", f"holding:{t['id']}", r["name"], "Changed a holding", activity_id=aid)
+            self._changed([t["id"]])
         return next(x for x in self.trades(t["id"]) if x["n"] == k)
 
     def remove(self, a: Actor, n: int) -> None:
@@ -300,8 +307,9 @@ class Portfolio:
         with self.db.tx():
             self._trash([n])
             self.check([t["id"]])
-            self.db.log(a, "trade.remove", t["id"], {"side": t["side"], "qty": t["qty"], "price": t["price"]}, {"do": "trades", "ids": [t["id"]], "trash": [], "untrash": [n]})
-        self._changed([t["id"]])
+            aid = self.db.log(a, "trade.remove", t["id"], {"side": t["side"], "qty": t["qty"], "price": t["price"]}, {"do": "trades", "ids": [t["id"]], "trash": [], "untrash": [n]})
+            changes.record(self.db, a, "holding.updated", f"holding:{t['id']}", self.m.get(t["id"])["name"], "Changed a holding", activity_id=aid)
+            self._changed([t["id"]])
 
     # ------------------------------------------------------------ coins, for the form that adds them
 
@@ -370,9 +378,10 @@ class Portfolio:
                     known = bool(x["date"])
                     new.append(self._insert(a, x["id"], x["side"], x["quantity"], x["price"], x["date"] or self._day(None), 0, "", opening=not known))
                 self.check(ids)
-                self.db.log(a, "holding.import", "", {"count": len(take), "kind": got["kind"]}, {"do": "trades", "ids": ids, "trash": new, "untrash": gone})
+                aid = self.db.log(a, "holding.import", "", {"count": len(take), "kind": got["kind"]}, {"do": "trades", "ids": ids, "trash": new, "untrash": gone})
+                changes.record(self.db, a, "holding.updated", "", "Portfolio", "Changed holdings", activity_id=aid)
+                self._changed(ids, fresh=True)
             out["saved"] = len(take)
-            self._changed(ids, fresh=True)
         return out
 
     def _found(self, x: dict[str, Any]) -> dict[str, Any]:
@@ -387,10 +396,11 @@ class Portfolio:
 
     # ------------------------------------------------------------ reading it back
 
-    def trades(self, stock: str = "") -> list[dict[str, Any]]:
+    def trades(self, stock: str = "", span: changes.Span | None = None) -> list[dict[str, Any]]:
         """Newest first, as they were written down."""
         i = (stock if ":" in stock else self.m.resolve(stock)["id"]) if stock else None
-        rows = self.rows(i)
+        more, targs = span.sql("created_at", "created_at") if span else ("", [])
+        rows = self.db.q(f"SELECT * FROM trades WHERE trashed_at IS NULL AND (? IS NULL OR id=?){more} ORDER BY d, side, n", (i, i, *targs))
         names = self.m.names(t["id"] for t in rows)
         return [{"n": t["n"], "id": t["id"], "symbol": names[t["id"]]["symbol"], "name": names[t["id"]]["name"], "kind": names[t["id"]]["kind"], "currency": t["cur"] or names[t["id"]]["currency"], "side": t["side"], "date": None if t["opening"] else t["d"], "written_on": iso(t["created_at"]),
                  "quantity": t["qty"], "price": neat(t["price"], 12), "total": neat(t["qty"] * t["price"], 12), "charges": t["charges"], "note": t["note"], "by": t["by_"], "split": round(self.m.growth(t["id"], t["d"]), 4)} for t in reversed(rows)]

@@ -11,8 +11,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Any, Callable
 
+from . import changes
 from .agents import Agents
-from .db import SYSTEM, jload, low, nice
+from .db import SYSTEM, jload, low, nice, now as db_now
 from .loft import CORE, TAPE
 from .market import DATA, IST, Market, utc
 from .picks import Picks
@@ -285,12 +286,19 @@ class Engine:
         return t + (". Moved it most: " + ", ".join(f"{x['name']} {money(x['day'], x['currency'], True)}" for x in p["movers"]) if p["movers"] else "") + "."
 
     def tidy(self) -> int:
-        t = time.time()
-        self.db.x("DELETE FROM ticks WHERE at<?", (t - 12 * 86400,))
-        self.db.x("DELETE FROM news WHERE at<? AND n NOT IN (SELECT n FROM news_links WHERE target IN (SELECT id FROM list_items UNION SELECT id FROM trades WHERE trashed_at IS NULL))", (t - 60 * 86400,))
-        self.db.x("DELETE FROM news WHERE at<?", (t - 400 * 86400,))
-        self.db.x("DELETE FROM alerts WHERE at<? AND read_at IS NOT NULL", (t - 120 * 86400,))
-        return self.db.x("DELETE FROM activity WHERE t<?", (t - 400 * 86400,)).rowcount
+        t = db_now()
+        with self.db.tx():
+            self.db.x("DELETE FROM ticks WHERE at<?", (t - 12 * 86400,))
+            self.db.x("DELETE FROM news WHERE at<? AND n NOT IN (SELECT n FROM news_links WHERE target IN (SELECT id FROM list_items UNION SELECT id FROM trades WHERE trashed_at IS NULL))", (t - 60 * 86400,))
+            self.db.x("DELETE FROM news WHERE at<?", (t - 400 * 86400,))
+            old_alerts = self.db.q("SELECT n, id, kind FROM alerts WHERE at<? AND read_at IS NOT NULL", (t - 120 * 86400,))
+            for al in old_alerts:
+                changes.record(self.db, changes.ITSELF, "alert.deleted", f"alert:{al['n']}", changes.alert_title(self.db, al["id"], al["kind"]), "Cleared old alert", at=t)
+            if old_alerts:
+                self.db.x("DELETE FROM alerts WHERE at<? AND read_at IS NOT NULL", (t - 120 * 86400,))
+            gone = self.db.x("DELETE FROM activity WHERE t<?", (t - 400 * 86400,)).rowcount
+            changes.prune(self.db, t)
+        return gone
 
     def status(self) -> dict[str, Any]:
         from .db import iso  # noqa: PLC0415

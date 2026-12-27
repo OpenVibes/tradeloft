@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.routing import Mount, Route
 
-from . import __version__
+from . import __version__, changes, timewords
 from .agents import Agents
 from .ai import AI
 from .auth import Auth
@@ -63,8 +63,10 @@ for noisy in ("httpx", "httpcore"):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     st = settings or Settings.from_env()
+    timewords.zone(st.tz)
     st.data.mkdir(parents=True, exist_ok=True)
     db, bus = DB(st.data / "tradeloft.sqlite"), Bus()
+    changes.fill(db)
     net = Net(db, st.offline or st.demo)
     ai = AI(st)
     m = Market(db, net, Vault(st.data), st)

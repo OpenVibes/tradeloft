@@ -30,8 +30,8 @@ class Ctx:
     @property
     def actor(self) -> Actor:
         if self.token["kind"] == "key":
-            return Actor(self.token["name"] or "API key", "api")
-        return Actor(self.user.get("name") or self.user["email"].split("@")[0], "web")
+            return Actor(self.token["name"] or "API key", "api", "agent")
+        return Actor(self.user.get("name") or self.user["email"].split("@")[0], "web", "me")
 
 
 def bearer(request: Request) -> str | None:

@@ -16,6 +16,7 @@ class Settings:
     data: Path = Path("/data")                      # SQLite + secret.key
     bind: str = "0.0.0.0"
     port: int = 8720
+    tz: str = "UTC"
     registration: str = "closed"
     session_days: int = 30
     ai: bool = True                                 # tag news and write short notes with the local Ollama
@@ -34,6 +35,7 @@ class Settings:
         return cls(
             data=Path(e("TRADELOFT_DATA", "/data")), bind=e("TRADELOFT_BIND", "0.0.0.0"),
             port=int(e("TRADELOFT_PORT", "8720")),
+            tz=e("TRADELOFT_TZ", "UTC").strip() or "UTC",
             registration=e("TRADELOFT_REGISTRATION", "closed").strip().lower(),
             session_days=int(e("TRADELOFT_SESSION_DAYS", "30")), ai=_on("TRADELOFT_AI", "on"),
             ollama=e("TRADELOFT_OLLAMA", "http://127.0.0.1:11434").rstrip("/"),

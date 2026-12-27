@@ -428,6 +428,8 @@ A usual effect is an average. In one week out of three the stock went the other 
     db.x("INSERT INTO providers(id,secret,hint,on_,ok_at,day,calls,ms) VALUES('finnhub',?,'…k3Qp',1,?,?,412,180) ON CONFLICT(id) DO NOTHING", (L.m.vault.lock("made-up-key"), now - 40, datetime.now(timezone.utc).strftime("%Y-%m-%d")))
     for pid, calls, ms in (("nse", 1310, 240), ("yahoo", 388, 210), ("feeds", 960, 330), ("google", 74, 410)):
         db.x("INSERT INTO providers(id,on_,ok_at,day,calls,ms) VALUES(?,1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET ok_at=excluded.ok_at, day=excluded.day, calls=excluded.calls, ms=excluded.ms", (pid, now - 20, datetime.now(timezone.utc).strftime("%Y-%m-%d"), calls, ms))
+    from . import changes  # noqa: PLC0415
+    changes.fill(db)
 
 
 def owned(s: Any, last: date) -> None:

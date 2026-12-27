@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Get your ducks in a row.</b><br>
-  A self-hosted research desk for stocks: Indian companies first, with the US stocks and commodities that move them. It watches prices, news and trends all day, compares companies side by side from the next day to the next ten years, and hands your AI agents 59 tools to research with.<br>
+  A self-hosted research desk for stocks: Indian companies first, with the US stocks and commodities that move them. It watches prices, news and trends all day, compares companies side by side from the next day to the next ten years, and hands your AI agents 60 tools to research with.<br>
   Runs in Docker on your own server. No cloud, no telemetry, and it never places an order.
 </p>
 
@@ -126,7 +126,9 @@ Any MCP client that speaks streamable HTTP works the same way.
 | `portfolio`, `portfolio_trades`, `record_trade`, `set_holding`, `import_holdings`, `edit_trade`, `remove_trade` | What you own |
 | `follow`, `make_list`, `add_watch`, `list_alerts`, `record_decision` | Keeping watch |
 | `next_task`, `task_note`, `finish_task`, `ask_agent` | Working through your questions |
-| `recent_activity`, `undo` | Taking things back |
+| `recent_activity`, `changes`, `undo` | What changed and taking things back |
+
+Every list and search (REST and MCP) accepts optional `from`, `to` and `by` (`created` or `updated`) using dates, date-times or words such as `today`, `yesterday` and `last 7 days`. `GET /api/v1/changes` and the MCP `changes` tool return what was created, updated or deleted across pages, collections, comparisons, decisions, evidence, watches, alerts, tasks, holdings and keys, with 30-day tombstones and never any portfolio quantities, prices paid or amounts (see [docs/CHANGES.md](docs/CHANGES.md)).
 
 To ask questions from the app and have an agent on one of your computers answer them, run the small runner there. It takes a question from the queue, starts Claude Code or Codex on it and reports back:
 
@@ -181,6 +183,7 @@ Put these in `server/.env`. All are optional.
 |---|---|---|
 | `TRADELOFT_PORT` | `8720` | Port to listen on |
 | `TRADELOFT_BIND` | `0.0.0.0` | Address to listen on |
+| `TRADELOFT_TZ` | `UTC` | Time zone for `today`, `yesterday`, time ranges and `changes` (e.g. `Asia/Kolkata`) |
 | `TRADELOFT_REGISTRATION` | `closed` | `open` lets more people make accounts |
 | `TRADELOFT_UNIVERSE` | `nifty500` | Stocks that Picks and the screener read: `nifty50`, `nifty100`, `nifty200`, `nifty500`, `total` |
 | `TRADELOFT_AI` | `on` | `off` never calls Ollama |

@@ -185,6 +185,7 @@ Kinds and their rules (from `/guide`):
 ```
 - Delete: `DELETE /pages|comparisons|collections|ducks|decisions/{id}`. Everything goes to the trash and can be undone.
 - `GET /activity`: `{"activity": [{"id", "at", "who", "via", "text", "can_undo", "undone", …}]}`; show it as "<who> <text>". `POST /activity/{id}/undo`.
+- `GET /changes?from=&to=&kinds=&actor=&limit=&cursor=`: `{"changes": [{"id", "at", "kind", "object", "title", "actor": {"type", "name", "via"}, "summary"}], "next_cursor": "…|null"}` (see `docs/CHANGES.md`). Portfolio changes record only `"Changed a holding"` / `"Removed a holding"` with the stock name, never quantities, prices paid or amounts. List and search endpoints accept optional `from`, `to` and `by=created|updated`.
 
 ## 8. News
 
@@ -194,7 +195,7 @@ Kinds and their rules (from `/guide`):
 
 - `GET /tasks?status=open`, `POST /tasks {"prompt","stocks","agent":"claude|codex|"}`, `GET /tasks/{id}`, `POST /tasks/{id}/cancel`.
 - Runner: `POST /tasks/claim {"worker","agents"}` → `{"task": Task|null}`, `POST /tasks/{id}/beat`, `POST /tasks/{id}/finish {"summary","failed"}`, `POST /tasks/{id}/note {"text"}`, `POST /tasks/{id}/release {"summary"}` (back to the queue, with the reason as a note). The script is at `/runner.py`.
-- MCP: `/mcp`, streamable HTTP, `Authorization: Bearer tlk_…`. 59 tools with a full key, 34 with a read key.
+- MCP: `/mcp`, streamable HTTP, `Authorization: Bearer tlk_…`. 60 tools with a full key, 35 with a read key.
 
 ## 10. Data sources and status
 

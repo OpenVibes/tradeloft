@@ -11,10 +11,10 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from . import company, outlook, ripple, trend
+from . import changes, company, outlook, ripple, trend
 from .bus import Bus
 from .config import Settings
-from .db import DB, Actor, Conflict, Invalid, NotFound, iso, jdump, jload
+from .db import DB, Actor, Conflict, Invalid, NotFound, iso, jdump, jload, now
 from .market import BENCH, IST, Market
 from .news import News
 from .portfolio import Portfolio
@@ -48,8 +48,13 @@ class Loft:
 
     # ------------------------------------------------------------ lists
 
-    def lists(self) -> list[dict[str, Any]]:
-        return [{"id": r["id"], "name": r["name"], "count": r["n"]} for r in self.db.q("SELECT l.*, (SELECT COUNT(*) FROM list_items WHERE list=l.id) AS n FROM lists l WHERE trashed_at IS NULL ORDER BY pos, id")]
+    def lists(self, span: changes.Span | None = None) -> list[dict[str, Any]]:
+        more, args = span.sql("l.created_at", "COALESCE(l.updated_at, l.created_at)") if span else ("", [])
+        rows = self.db.q(
+            f"SELECT l.*, (SELECT COUNT(*) FROM list_items WHERE list=l.id) AS n FROM lists l WHERE l.trashed_at IS NULL{more} ORDER BY l.pos, l.id",
+            args,
+        )
+        return [{"id": r["id"], "name": r["name"], "count": r["n"], "created_at": iso(r["created_at"]), "updated_at": iso(r["updated_at"] or r["created_at"])} for r in rows]
 
     def list_id(self, which: str | int | None) -> int:
         """A list by number or name; the first one when nothing is said."""
@@ -65,52 +70,78 @@ class Loft:
             raise Invalid("Give the list a name.")
         if any(r["name"].lower() == name.lower() for r in self.lists()):
             raise Conflict("There is a list with that name.")
-        n = self.db.x("INSERT INTO lists(name,pos,created_at) VALUES(?,(SELECT COALESCE(MAX(pos),0)+1 FROM lists),?)", (name, time.time())).lastrowid
-        self.db.log(a, "list.add", str(n), {"name": name}, {"do": "trash", "table": "lists", "id": n})
+        t = now()
+        with self.db.tx():
+            n = self.db.x("INSERT INTO lists(name,pos,created_at,updated_at) VALUES(?,(SELECT COALESCE(MAX(pos),0)+1 FROM lists),?,?)", (name, t, t)).lastrowid
+            aid = self.db.log(a, "list.add", str(n), {"name": name}, {"do": "trash", "table": "lists", "id": n})
+            changes.record(self.db, a, "list.created", f"list:{n}", changes.safe_title(name, "Watchlist"), "Created a list", activity_id=aid, at=t)
         return next(r for r in self.lists() if r["id"] == n)
 
     def rename_list(self, a: Actor, n: int, name: str) -> dict[str, Any]:
         old = self.db.one("SELECT * FROM lists WHERE id=? AND trashed_at IS NULL", (n,))
-        if not old or not name.strip():
+        clean = name.strip()[:60]
+        if not old or not clean:
             raise NotFound("No such list.")
-        self.db.x("UPDATE lists SET name=? WHERE id=?", (name.strip()[:60], n))
-        self.db.log(a, "list.rename", str(n), {"name": name}, {"do": "restore", "table": "lists", "id": n, "row": {"name": old["name"]}})
+        if clean != old["name"]:
+            t = now()
+            with self.db.tx():
+                self.db.x("UPDATE lists SET name=?, updated_at=? WHERE id=?", (clean, t, n))
+                aid = self.db.log(a, "list.rename", str(n), {"name": clean}, {"do": "restore", "table": "lists", "id": n, "row": {"name": old["name"]}})
+                changes.record(self.db, a, "list.updated", f"list:{n}", changes.safe_title(clean, "Watchlist"), "Renamed a list", activity_id=aid, at=t)
         return next(r for r in self.lists() if r["id"] == n)
 
     def drop_list(self, a: Actor, n: int) -> None:
         if len(self.lists()) < 2:
             raise Invalid("Keep at least one list.")
-        if not self.db.x("UPDATE lists SET trashed_at=? WHERE id=? AND trashed_at IS NULL", (time.time(), n)).rowcount:
+        old = self.db.one("SELECT * FROM lists WHERE id=? AND trashed_at IS NULL", (n,))
+        if not old:
             raise NotFound("No such list.")
-        self.db.log(a, "list.remove", str(n), {}, {"do": "untrash", "table": "lists", "id": n})
+        t = now()
+        with self.db.tx():
+            self.db.x("UPDATE lists SET trashed_at=?, updated_at=? WHERE id=? AND trashed_at IS NULL", (t, t, n))
+            aid = self.db.log(a, "list.remove", str(n), {}, {"do": "untrash", "table": "lists", "id": n})
+            changes.record(self.db, a, "list.deleted", f"list:{n}", changes.safe_title(old["name"], "Watchlist"), "Moved to the trash", activity_id=aid, at=t)
 
     def follow(self, a: Actor, texts: list[str], which: str | int | None = None, note: str = "") -> dict[str, Any]:
         n, added = self.list_id(which), []
-        for i in self.m.ids(texts):
-            q = self.m.quote(i)
-            if self.db.x("INSERT OR IGNORE INTO list_items(list,id,note,pos,added_at,added_by,added_price) VALUES(?,?,?,(SELECT COALESCE(MAX(pos),0)+1 FROM list_items WHERE list=?),?,?,?)",
-                         (n, i, note[:300], n, time.time(), a.who, q["price"] if q else None)).rowcount:
-                added.append(i)
-                self.db.log(a, "list.follow", i, {"list": n}, {"do": "delete_item", "list": n, "id": i})
-        if added:
-            self.bus.publish({"kind": "follow", "ids": added})
+        ids = self.m.ids(texts)
+        t = now()
+        with self.db.tx():
+            for i in ids:
+                q = self.m.quote(i)
+                if self.db.x("INSERT OR IGNORE INTO list_items(list,id,note,pos,added_at,added_by,added_price) VALUES(?,?,?,(SELECT COALESCE(MAX(pos),0)+1 FROM list_items WHERE list=?),?,?,?)",
+                             (n, i, note[:300], n, t, a.who, q["price"] if q else None)).rowcount:
+                    added.append(i)
+                    aid = self.db.log(a, "list.follow", i, {"list": n}, {"do": "delete_item", "list": n, "id": i})
+                    changes.record(self.db, a, "list.updated", f"list:{n}", changes.stock_name(self.db, i), "Followed", activity_id=aid, at=t)
+            if added:
+                self.db.x("UPDATE lists SET updated_at=? WHERE id=?", (t, n))
+                self.db.after(lambda: self.bus.publish({"kind": "follow", "ids": added}))
         return {"added": added, "list": n}
 
     def unfollow(self, a: Actor, texts: list[str], which: str | int | None = None) -> int:
         n, gone = self.list_id(which), 0
-        for i in self.m.ids(texts):
-            row = self.db.one("SELECT * FROM list_items WHERE list=? AND id=?", (n, i))
-            if row:
-                self.db.x("DELETE FROM list_items WHERE list=? AND id=?", (n, i))
-                self.db.log(a, "list.unfollow", i, {"list": n}, {"do": "insert", "table": "list_items", "row": row})
-                gone += 1
+        ids = self.m.ids(texts)
+        t = now()
+        with self.db.tx():
+            for i in ids:
+                row = self.db.one("SELECT * FROM list_items WHERE list=? AND id=?", (n, i))
+                if row:
+                    self.db.x("DELETE FROM list_items WHERE list=? AND id=?", (n, i))
+                    aid = self.db.log(a, "list.unfollow", i, {"list": n}, {"do": "insert", "table": "list_items", "row": row})
+                    changes.record(self.db, a, "list.updated", f"list:{n}", changes.stock_name(self.db, i), "Stopped following", activity_id=aid, at=t)
+                    gone += 1
+            if gone:
+                self.db.x("UPDATE lists SET updated_at=? WHERE id=?", (t, n))
         return gone
 
     def note_item(self, a: Actor, which: int, id_: str, note: str) -> None:
         old = self.db.one("SELECT * FROM list_items WHERE list=? AND id=?", (which, id_))
         if not old:
             raise NotFound("It isn't on that list.")
-        self.db.x("UPDATE list_items SET note=? WHERE list=? AND id=?", (note.strip()[:300], which, id_))
+        with self.db.tx():
+            self.db.x("UPDATE list_items SET note=? WHERE list=? AND id=?", (note.strip()[:300], which, id_))
+            self.db.x("UPDATE lists SET updated_at=? WHERE id=?", (now(), which))
 
     def followed(self, which: int | None = None) -> list[str]:
         """What is on a list; without one, everything on any list and everything in the portfolio."""

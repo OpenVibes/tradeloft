@@ -14,7 +14,8 @@ import threading
 import time
 from typing import Any
 
-from .db import DB, Conflict, Forbidden, Invalid, NotFound, TooMany, Unauthorized, iso
+from . import changes
+from .db import DB, SYSTEM, Actor, Conflict, Forbidden, Invalid, NotFound, TooMany, Unauthorized, iso, now
 
 SESSION_PREFIX = "tls_"
 KEY_PREFIX = "tlk_"
@@ -128,7 +129,7 @@ class Auth:
                 raise Conflict("An account with this email already exists.")
             uid = self.db.x("INSERT INTO users(email, name, password, role, created_at) VALUES(?,?,?,?,?)",
                             (email, (name or "").strip()[:80], hash_password(password),
-                       "owner" if first else "member", time.time())).lastrowid
+                       "owner" if first else "member", now())).lastrowid
         return self.get_user(uid)
 
     def login(self, email: str, password: str) -> dict[str, Any]:
@@ -158,13 +159,13 @@ class Auth:
 
     # ------------------------------------------------------------------ tokens
 
-    def issue(self, user_id: int, kind: str, name: str = "", scope: str = "full") -> tuple[str, dict[str, Any]]:
+    def issue(self, user_id: int, kind: str, name: str = "", scope: str = "full", actor: Actor | None = None) -> tuple[str, dict[str, Any]]:
         if kind not in ("session", "key"):
             raise Invalid("kind must be session or key")
         if scope not in SCOPES or (kind == "session" and scope != "full"):
             raise Invalid("scope must be full or read.")
         raw = (SESSION_PREFIX if kind == "session" else KEY_PREFIX) + secrets.token_urlsafe(32)
-        t = time.time()
+        t = now()
         row = {
             "user_id": user_id, "kind": kind,
             "name": (name or ("Browser" if kind == "session" else "API key")).strip()[:80],
@@ -172,9 +173,12 @@ class Auth:
             "last_used_at": t if kind == "session" else None,
             "expires_at": t + self.session_days * 86400 if kind == "session" else None,
         }
-        row["id"] = self.db.x(
-            "INSERT INTO tokens(user_id,kind,name,prefix,hash,scope,created_at,last_used_at,expires_at) "
-            "VALUES(:user_id,:kind,:name,:prefix,:hash,:scope,:created_at,:last_used_at,:expires_at)", row).lastrowid
+        with self.db.tx():
+            row["id"] = self.db.x(
+                "INSERT INTO tokens(user_id,kind,name,prefix,hash,scope,created_at,last_used_at,expires_at) "
+                "VALUES(:user_id,:kind,:name,:prefix,:hash,:scope,:created_at,:last_used_at,:expires_at)", row).lastrowid
+            if kind == "key":
+                changes.record(self.db, actor or SYSTEM, "key.created", f"key:{row['id']}", changes.safe_title(row["name"], "API key"), "New key", uid=user_id, at=t)
         return raw, row
 
     def check(self, raw: str | None) -> tuple[dict[str, Any], dict[str, Any]] | None:
@@ -184,7 +188,7 @@ class Auth:
         t = self.db.one("SELECT * FROM tokens WHERE hash=?", (_h(raw),))
         if not t:
             return None
-        n = time.time()
+        n = now()
         if t["expires_at"] and n > t["expires_at"]:
             self.db.x("DELETE FROM tokens WHERE id=?", (t["id"],))
             return None
@@ -197,12 +201,24 @@ class Auth:
             self.db.x("UPDATE tokens SET last_used_at=?, expires_at=COALESCE(?, expires_at) WHERE id=?", (n, exp, t["id"]))
         return u, t
 
-    def revoke(self, user_id: int, token_id: int, kind: str | None = None) -> bool:
-        return self.db.x("DELETE FROM tokens WHERE id=? AND user_id=? AND (? IS NULL OR kind=?)",
-                         (token_id, user_id, kind, kind)).rowcount > 0
+    def revoke(self, user_id: int, token_id: int, kind: str | None = None, actor: Actor | None = None) -> bool:
+        with self.db.tx():
+            old = self.db.one("SELECT id, kind, name FROM tokens WHERE id=? AND user_id=? AND (? IS NULL OR kind=?)",
+                              (token_id, user_id, kind, kind))
+            if not old:
+                return False
+            self.db.x("DELETE FROM tokens WHERE id=?", (token_id,))
+            if old["kind"] == "key":
+                changes.record(self.db, actor or SYSTEM, "key.deleted", f"key:{old['id']}", changes.safe_title(old["name"], "API key"), "Deleted key", uid=user_id)
+            return True
 
-    def revoke_all(self, user_id: int) -> int:
-        return self.db.x("DELETE FROM tokens WHERE user_id=?", (user_id,)).rowcount
+    def revoke_all(self, user_id: int, actor: Actor | None = None) -> int:
+        with self.db.tx():
+            ks = self.db.q("SELECT id, name FROM tokens WHERE user_id=? AND kind='key'", (user_id,))
+            n = self.db.x("DELETE FROM tokens WHERE user_id=?", (user_id,)).rowcount
+            for k in ks:
+                changes.record(self.db, actor or SYSTEM, "key.deleted", f"key:{k['id']}", changes.safe_title(k["name"], "API key"), "Deleted key", uid=user_id)
+            return n
 
     def rename(self, user_id: int, name: str) -> dict[str, Any]:
         self.db.x("UPDATE users SET name=? WHERE id=?", ((name or "").strip()[:80], user_id))

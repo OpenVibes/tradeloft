@@ -762,20 +762,32 @@ class Market:
                 p["test"](self.net, secret)
             except SourceError as e:
                 raise Invalid("The key didn't work: " + scrub(str(e), secret)) from e
-        self.db.x("""INSERT INTO providers(id,secret,hint,on_,ok_at) VALUES(?,?,?,1,?) ON CONFLICT(id) DO UPDATE SET secret=excluded.secret, hint=excluded.hint,
+        from . import changes  # noqa: PLC0415
+        with self.db.tx():
+            self.db.x("""INSERT INTO providers(id,secret,hint,on_,ok_at) VALUES(?,?,?,1,?) ON CONFLICT(id) DO UPDATE SET secret=excluded.secret, hint=excluded.hint,
           on_=1, error='', ok_at=excluded.ok_at""", (provider, self.vault.lock(secret), "…" + secret[-4:], now() if check else None))
-        self.db.log(a, "provider.key", provider)
+            aid = self.db.log(a, "provider.key", provider)
+            changes.record(self.db, a, "provider.updated", f"provider:{provider}", changes.provider_title(provider), "Added a source key", activity_id=aid)
         return next(x for x in self.providers() if x["id"] == provider)
 
     def drop_key(self, a: Actor, provider: str) -> None:
-        self.db.x("UPDATE providers SET secret=NULL, hint='', error='' WHERE id=?", (provider,))
-        self.db.log(a, "provider.remove", provider)
+        from . import changes  # noqa: PLC0415
+        with self.db.tx():
+            changed = self.db.x("UPDATE providers SET secret=NULL, hint='', error='' WHERE id=? AND secret IS NOT NULL", (provider,)).rowcount
+            if changed:
+                aid = self.db.log(a, "provider.remove", provider)
+                changes.record(self.db, a, "provider.updated", f"provider:{provider}", changes.provider_title(provider), "Removed a source key", activity_id=aid)
 
     def set_on(self, a: Actor, provider: str, on: bool) -> None:
         if provider not in keyed.BY_ID:
             raise NotFound("No such source.")
-        self.db.x("INSERT INTO providers(id,on_) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET on_=excluded.on_", (provider, int(on)))
-        self.db.log(a, "provider.on" if on else "provider.off", provider)
+        from . import changes  # noqa: PLC0415
+        with self.db.tx():
+            prev = self.db.val("SELECT on_ FROM providers WHERE id=?", (provider,))
+            self.db.x("INSERT INTO providers(id,on_) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET on_=excluded.on_", (provider, int(on)))
+            if prev is None or bool(prev) != bool(on):
+                aid = self.db.log(a, "provider.on" if on else "provider.off", provider)
+                changes.record(self.db, a, "provider.updated", f"provider:{provider}", changes.provider_title(provider), "Switched on" if on else "Switched off", activity_id=aid)
 
     def web_search(self, words: str, n: int = 8, news: bool = True) -> dict[str, Any]:
         """Search the web through whichever search key there is; without one, Google News headlines."""

@@ -82,7 +82,7 @@ def logout(request: Request, response: Response) -> dict[str, Any]:
 @router.post("/auth/logout-all")
 def logout_all(request: Request, response: Response) -> dict[str, Any]:
     c = need_person(request)
-    _auth(request).revoke_all(c.uid)
+    _auth(request).revoke_all(c.uid, actor=c.actor)
     response.delete_cookie(COOKIE, path="/")
     return {"ok": True}
 
@@ -116,13 +116,13 @@ def keys(request: Request) -> dict[str, Any]:
 @router.post("/keys")
 def make_key(body: KeyIn, request: Request) -> dict[str, Any]:
     c = need_person(request)
-    raw, row = _auth(request).issue(c.uid, "key", body.name, body.scope)
+    raw, row = _auth(request).issue(c.uid, "key", body.name, body.scope, actor=c.actor)
     return {"key": Auth.key_out(row), "token": raw}
 
 
 @router.delete("/keys/{key_id}")
 def delete_key(key_id: int, request: Request) -> dict[str, Any]:
     c = need_person(request)
-    if not _auth(request).revoke(c.uid, key_id, "key"):
+    if not _auth(request).revoke(c.uid, key_id, "key", actor=c.actor):
         raise NotFound("No such key.")
     return {"ok": True}

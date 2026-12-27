@@ -6,11 +6,12 @@ import json
 import re
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
 SCHEMA_VERSION = 1
 
@@ -196,6 +197,16 @@ CREATE TABLE IF NOT EXISTS activity(
   id INTEGER PRIMARY KEY AUTOINCREMENT, t REAL NOT NULL, who TEXT NOT NULL, via TEXT NOT NULL, action TEXT NOT NULL,
   target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '{}', undo TEXT, undone_at REAL
 );
+CREATE TABLE IF NOT EXISTS changes(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, at REAL NOT NULL, kind TEXT NOT NULL,
+  object TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '',
+  actor_type TEXT NOT NULL DEFAULT '', actor_name TEXT NOT NULL DEFAULT '', actor_via TEXT NOT NULL DEFAULT '',
+  summary TEXT NOT NULL DEFAULT '', activity_id INTEGER
+);
+CREATE INDEX IF NOT EXISTS changes_at ON changes(at, id);
+CREATE INDEX IF NOT EXISTS changes_object ON changes(object);
+CREATE INDEX IF NOT EXISTS changes_activity ON changes(activity_id);
+CREATE TABLE IF NOT EXISTS changes_upto(activity_id INTEGER NOT NULL DEFAULT 0, alert_id INTEGER NOT NULL DEFAULT 0);
 """
 
 
@@ -241,9 +252,14 @@ class Actor:
 
     who: str
     via: str
+    type: str = ""  # me | agent | app; empty when inferred from via
 
 
-SYSTEM = Actor("Tradeloft", "tradeloft")
+SYSTEM = Actor("Tradeloft", "tradeloft", "app")
+
+
+def now() -> float:
+    return time.time()
 
 
 def iso(ts: float | None) -> str | None:
@@ -294,6 +310,9 @@ class DB:
         c.executescript(SCHEMA)
         if "cur" not in {r[1] for r in c.execute("PRAGMA table_info(trades)")}:      # written before 0.3.0, when only stocks could be owned
             c.execute("ALTER TABLE trades ADD COLUMN cur TEXT NOT NULL DEFAULT ''")
+        for tbl in ("lists", "watches", "ducks", "decisions", "tasks"):
+            if "updated_at" not in {r[1] for r in c.execute(f"PRAGMA table_info({tbl})")}:
+                c.execute(f"ALTER TABLE {tbl} ADD COLUMN updated_at REAL")
         if c.execute("SELECT version FROM schema_version").fetchone() is None:
             c.execute("INSERT INTO schema_version(version) VALUES(?)", (SCHEMA_VERSION,))
         c.commit()
@@ -335,12 +354,24 @@ class DB:
             yield c
             return
         c.execute("BEGIN IMMEDIATE")
+        self._local.after = []
         try:
             yield c
             c.execute("COMMIT")
         except BaseException:
             c.execute("ROLLBACK")
+            self._local.after = []
             raise
+        todo, self._local.after = self._local.after, []
+        for fn in todo:
+            fn()
+
+    def after(self, fn: Callable[[], None]) -> None:
+        """Run fn once the transaction is saved; now, if there is none."""
+        if self.conn().in_transaction:
+            self._local.after.append(fn)
+        else:
+            fn()
 
     def meta(self, key: str, default: Any = None) -> Any:
         return jload(self.val("SELECT value FROM meta WHERE key=?", (key,)), default)
@@ -349,6 +380,5 @@ class DB:
         self.x("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, jdump(value)))
 
     def log(self, a: Actor, action: str, target: str = "", detail: dict | None = None, undo: dict | None = None) -> int:
-        import time  # noqa: PLC0415
         return self.x("INSERT INTO activity(t,who,via,action,target,detail,undo) VALUES(?,?,?,?,?,?,?)",
-                      (time.time(), a.who, a.via, action, target, jdump(detail or {}), jdump(undo) if undo else None)).lastrowid
+                      (now(), a.who, a.via, action, target, jdump(detail or {}), jdump(undo) if undo else None)).lastrowid

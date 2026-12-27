@@ -10,7 +10,8 @@ import time
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from .db import DB, Actor, Invalid, NotFound, iso, jdump, jload
+from . import changes
+from .db import DB, Actor, Invalid, NotFound, iso, jdump, jload, now
 from .market import IST, Market, utc
 from .swing import clock
 
@@ -54,8 +55,9 @@ class Watches:
     # ------------------------------------------------------------ keeping them
 
     def _insert(self, name: str, kind: str, targets: list[str], rule: dict[str, Any], every: int, hours: str, loud: int, once: bool, by: str) -> int:
-        return self.db.x("INSERT INTO watches(name,kind,targets,rule,every_minutes,hours,loud,once,next_at,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                         (name[:120], kind, jdump(targets), jdump(rule), every, hours, loud, int(once), time.time(), by, time.time())).lastrowid
+        t = now()
+        return self.db.x("INSERT INTO watches(name,kind,targets,rule,every_minutes,hours,loud,once,next_at,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                         (name[:120], kind, jdump(targets), jdump(rule), every, hours, loud, int(once), t, by, t, t)).lastrowid
 
     def _clean(self, kind: str, rule: dict[str, Any]) -> dict[str, Any]:
         base = KINDS[kind]["rule"]
@@ -90,8 +92,11 @@ class Watches:
             raise Invalid("An agent can run every 15 minutes at most.")
         ids = [self.target(t) for t in targets or ["all"]]
         r = self._clean(kind, rule or {})
-        n = self._insert(name.strip() or self.title(kind, ids, r), kind, ids, r, every, hours if hours in HOURS else KINDS[kind]["hours"], max(0, min(2, loud)), once, a.who)
-        self.db.log(a, "watch.add", str(n), {"name": name or kind}, {"do": "trash", "table": "watches", "id": n})
+        label = name.strip() or self.title(kind, ids, r)
+        with self.db.tx():
+            n = self._insert(label, kind, ids, r, every, hours if hours in HOURS else KINDS[kind]["hours"], max(0, min(2, loud)), once, a.who)
+            aid = self.db.log(a, "watch.add", str(n), {"name": name or kind}, {"do": "trash", "table": "watches", "id": n})
+            changes.record(self.db, a, "watch.created", f"watch:{n}", changes.watch_title(self.db, label, ids), "Created a watch", activity_id=aid)
         return self.get(n)
 
     def target(self, t: str) -> str:
@@ -107,7 +112,8 @@ class Watches:
         ids, names = jload(w["targets"], []), self.m.names(i for i in jload(w["targets"], []) if ":" in i)
         return {"id": w["id"], "name": w["name"], "kind": w["kind"], "kind_name": KINDS[w["kind"]]["name"], "targets": ids, "target_names": [names[i]["name"] if i in names else GROUPS.get(i) or self.list_name(i) for i in ids],
                 "rule": jload(w["rule"], {}), "every_minutes": w["every_minutes"], "hours": w["hours"], "loud": w["loud"], "once": bool(w["once"]), "on": bool(w["on_"]), "last_at": iso(w["last_at"]),
-                "next_at": iso(w["next_at"]) if w["on_"] else None, "last_note": w["last_note"], "fired": w["fired"], "created_by": w["created_by"]}
+                "next_at": iso(w["next_at"]) if w["on_"] else None, "last_note": w["last_note"], "fired": w["fired"], "created_by": w["created_by"],
+                "created_at": iso(w["created_at"]), "updated_at": iso(w.get("updated_at") or w["created_at"])}
 
     def list_name(self, i: str) -> str:
         return self.db.val("SELECT name FROM lists WHERE id=?", (i.partition(":")[2],), i) if i.startswith("list:") else i
@@ -118,8 +124,9 @@ class Watches:
             raise NotFound("No such watch.")
         return self.out(w)
 
-    def all(self) -> list[dict[str, Any]]:
-        return [self.out(w) for w in self.db.q("SELECT * FROM watches WHERE trashed_at IS NULL ORDER BY on_ DESC, created_at")]
+    def all(self, span: changes.Span | None = None) -> list[dict[str, Any]]:
+        more, args = span.sql("created_at", "COALESCE(updated_at, created_at)") if span else ("", [])
+        return [self.out(w) for w in self.db.q(f"SELECT * FROM watches WHERE trashed_at IS NULL{more} ORDER BY on_ DESC, created_at", args)]
 
     def update(self, a: Actor, n: int, **c: Any) -> dict[str, Any]:
         old = self.db.one("SELECT * FROM watches WHERE id=? AND trashed_at IS NULL", (n,))
@@ -135,7 +142,7 @@ class Watches:
         if c.get("every_minutes") is not None:
             if not (15 if old["kind"] == "agent" else 1) <= int(c["every_minutes"]) <= 43200:
                 raise Invalid("Check every 1 minute to 30 days (an agent: every 15 minutes at most).")
-            new["every_minutes"], new["next_at"] = int(c["every_minutes"]), time.time()
+            new["every_minutes"], new["next_at"] = int(c["every_minutes"]), now()
         if c.get("hours") in HOURS:
             new["hours"] = c["hours"]
         if c.get("loud") is not None:
@@ -143,15 +150,26 @@ class Watches:
         for k, col in (("on", "on_"), ("once", "once")):
             if c.get(k) is not None:
                 new[col] = int(bool(c[k]))
-        if new:
-            self.db.x(f"UPDATE watches SET {','.join(k + '=?' for k in new)} WHERE id=?", (*new.values(), n))
-            self.db.log(a, "watch.edit", str(n), {"changed": sorted(new)}, {"do": "restore", "table": "watches", "id": n, "row": {k: old[k] for k in new}})
+        changed = {k: v for k, v in new.items() if k in ("next_at", "state") or v != old[k]}
+        if any(k not in ("next_at", "state") for k in changed):
+            t = now()
+            with self.db.tx():
+                self.db.x(f"UPDATE watches SET {','.join(k + '=?' for k in new)}, updated_at=? WHERE id=?", (*new.values(), t, n))
+                aid = self.db.log(a, "watch.edit", str(n), {"changed": sorted(new)}, {"do": "restore", "table": "watches", "id": n, "row": {k: old[k] for k in new}})
+                wname = new.get("name", old["name"])
+                wtargets = new.get("targets", old["targets"])
+                changes.record(self.db, a, "watch.updated", f"watch:{n}", changes.watch_title(self.db, wname, wtargets), "Updated a watch", activity_id=aid, at=t)
         return self.get(n)
 
     def remove(self, a: Actor, n: int) -> None:
-        self.get(n)
-        self.db.x("UPDATE watches SET trashed_at=? WHERE id=?", (time.time(), n))
-        self.db.log(a, "watch.remove", str(n), {}, {"do": "untrash", "table": "watches", "id": n})
+        old = self.db.one("SELECT * FROM watches WHERE id=? AND trashed_at IS NULL", (n,))
+        if not old:
+            raise NotFound("No such watch.")
+        t = now()
+        with self.db.tx():
+            self.db.x("UPDATE watches SET trashed_at=?, updated_at=? WHERE id=?", (t, t, n))
+            aid = self.db.log(a, "watch.remove", str(n), {}, {"do": "untrash", "table": "watches", "id": n})
+            changes.record(self.db, a, "watch.deleted", f"watch:{n}", changes.watch_title(self.db, old["name"], old["targets"]), "Moved to the trash", activity_id=aid, at=t)
 
     # ------------------------------------------------------------ looking
 
@@ -195,14 +213,19 @@ class Watches:
 
     def alert(self, w: dict[str, Any] | None, title: str, body: str = "", id: str | None = None, key: str = "", link: str = "", kind: str = "", level: str = "") -> int:  # noqa: A002
         lv = level or LOUD[w["loud"] if w else 1]
-        now, quiet = time.time(), lv == "digest"  # it waits for the daily note, so it is never unread
-        old = self.db.one("SELECT n,level FROM alerts WHERE key=?", (key,)) if key else None
-        if old and LOUD.index(lv) > LOUD.index(old["level"]):
-            self.db.x("DELETE FROM alerts WHERE n=?", (old["n"],))       # a quieter watch saw it first: say it again, louder, with a new number
-        n = self.db.x("INSERT OR IGNORE INTO alerts(at,level,kind,id,title,body,link,watch,key,read_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                      (now, lv, kind or (w["kind"] if w else "note"), id, title[:200], body[:1200], link, w["id"] if w else None, key or None, now if quiet else None))
-        if n.rowcount and not quiet:
-            self.loft.bus.publish({"kind": "alert", "level": lv, "n": n.lastrowid, "title": title, "id": id})
+        t, quiet = now(), lv == "digest"  # it waits for the daily note, so it is never unread
+        akind = kind or (w["kind"] if w else "note")
+        with self.db.tx():
+            old = self.db.one("SELECT n,level FROM alerts WHERE key=?", (key,)) if key else None
+            if old and LOUD.index(lv) > LOUD.index(old["level"]):
+                self.db.x("DELETE FROM alerts WHERE n=?", (old["n"],))       # a quieter watch saw it first: say it again, louder, with a new number
+            n = self.db.x("INSERT OR IGNORE INTO alerts(at,level,kind,id,title,body,link,watch,key,read_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                          (t, lv, akind, id, title[:200], body[:1200], link, w["id"] if w else None, key or None, t if quiet else None))
+            if n.rowcount:
+                aid = n.lastrowid
+                changes.record(self.db, changes.ITSELF, "alert.created", f"alert:{aid}", changes.alert_title(self.db, id, akind), changes.alert_summary(akind), at=t)
+                if not quiet:
+                    self.db.after(lambda: self.loft.bus.publish({"kind": "alert", "level": lv, "n": aid, "title": title, "id": id}))
         return n.rowcount
 
     @staticmethod
@@ -317,21 +340,24 @@ class Watches:
 
     # ------------------------------------------------------------ alerts
 
-    def alerts(self, limit: int = 60, unread: bool = False, since: int = 0, id_: str = "", quiet: bool = False) -> list[dict[str, Any]]:
+    def alerts(self, limit: int = 60, unread: bool = False, since: int = 0, id_: str = "", quiet: bool = False, span: changes.Span | None = None) -> list[dict[str, Any]]:
         """Newest first. What only waits for the daily note is left out unless `quiet`."""
-        rows = self.db.q("SELECT * FROM alerts WHERE n>? AND (?=0 OR read_at IS NULL) AND (?='' OR id=?) AND (?=1 OR level<>'digest') ORDER BY at DESC, n DESC LIMIT ?",
-                         (since, int(unread), id_, id_, int(quiet), max(1, min(300, limit))))
+        more, targs = span.sql("at", "COALESCE(read_at, at)") if span else ("", [])
+        rows = self.db.q(f"SELECT * FROM alerts WHERE n>? AND (?=0 OR read_at IS NULL) AND (?='' OR id=?) AND (?=1 OR level<>'digest'){more} ORDER BY at DESC, n DESC LIMIT ?",
+                         (since, int(unread), id_, id_, int(quiet), *targs, max(1, min(300, limit))))
         names = self.m.names(r["id"] for r in rows if r["id"])
-        return [{"n": r["n"], "at": iso(r["at"]), "level": r["level"], "kind": r["kind"], "id": r["id"], "symbol": names[r["id"]]["symbol"] if r["id"] in names else "", "name": names[r["id"]]["name"] if r["id"] in names else "",
+        return [{"n": r["n"], "at": iso(r["at"]), "created_at": iso(r["at"]), "updated_at": iso(r["read_at"] or r["at"]),
+                 "level": r["level"], "kind": r["kind"], "id": r["id"], "symbol": names[r["id"]]["symbol"] if r["id"] in names else "", "name": names[r["id"]]["name"] if r["id"] in names else "",
                  "title": r["title"], "body": r["body"], "link": r["link"], "watch": r["watch"], "read": r["read_at"] is not None} for r in rows]
 
     def unread(self) -> int:
         return self.db.val("SELECT COUNT(*) FROM alerts WHERE read_at IS NULL AND level<>'digest'", default=0)
 
     def mark_read(self, ns: list[int] | None = None) -> int:
+        t = now()
         if ns is None:
-            return self.db.x("UPDATE alerts SET read_at=? WHERE read_at IS NULL", (time.time(),)).rowcount
-        return sum(self.db.x("UPDATE alerts SET read_at=? WHERE n=? AND read_at IS NULL", (time.time(), n)).rowcount for n in ns)
+            return self.db.x("UPDATE alerts SET read_at=? WHERE read_at IS NULL", (t,)).rowcount
+        return sum(self.db.x("UPDATE alerts SET read_at=? WHERE n=? AND read_at IS NULL", (t, n)).rowcount for n in ns)
 
 
 def why(text: str) -> str:

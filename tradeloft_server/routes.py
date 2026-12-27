@@ -7,11 +7,11 @@ import base64
 import json
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import outlook, ripple, trend
+from . import changes, outlook, ripple, trend
 from .db import Actor, Invalid
 from .deps import Ctx, current, need_full, need_owner
 from .research import UNDOABLE
@@ -256,9 +256,8 @@ def ripples(request: Request) -> dict[str, Any]:
 
 
 @router.get("/search")
-def search(request: Request, q: str = "") -> dict[str, Any]:
-    current(request)
-    return L(request).find(q)
+def search(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked), q: str = "") -> dict[str, Any]:
+    return L(request).find(q, span=span)
 
 
 @router.get("/guide")
@@ -335,9 +334,8 @@ def record(request: Request, lens: str = "") -> dict[str, Any]:
 # ---------------------------------------------------------------- lists
 
 @router.get("/lists")
-def lists(request: Request) -> dict[str, Any]:
-    current(request)
-    return {"lists": L(request).lists()}
+def lists(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked)) -> dict[str, Any]:
+    return {"lists": L(request).lists(span=span)}
 
 
 @router.post("/lists")
@@ -408,9 +406,8 @@ def coin(id_: str, request: Request, currency: str = "INR") -> dict[str, Any]:
 
 
 @router.get("/portfolio/trades")
-def portfolio_trades(request: Request, stock: str = "") -> dict[str, Any]:
-    current(request)
-    return {"trades": L(request).portfolio.trades(stock)}
+def portfolio_trades(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked), stock: str = "") -> dict[str, Any]:
+    return {"trades": L(request).portfolio.trades(stock, span=span)}
 
 
 @router.post("/portfolio/trades")
@@ -451,12 +448,11 @@ def import_holdings(body: ImportIn, request: Request) -> dict[str, Any]:
 
 
 @router.get("/news")
-def news(request: Request, about: str = "", q: str = "", kind: str = "", region: str = "", before: float | None = None, limit: int = 40) -> dict[str, Any]:
+def news(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked), about: str = "", q: str = "", kind: str = "", region: str = "", before: float | None = None, limit: int = 40) -> dict[str, Any]:
     """`about` is a stock, 'followed', 'portfolio', 'portfolio:stocks', 'portfolio:crypto', or empty for everything."""
-    current(request)
     x = L(request)
     ids = None if not about else x.followed() if about == "followed" else x.portfolio.held(about.partition(":")[2] or "all") if about.partition(":")[0] == "portfolio" else [about] if about.startswith("sector:") else [x.m.resolve(about)["id"]]
-    return {"news": x.news.list(ids, q, kind, None, limit, before, region)}
+    return {"news": x.news.list(ids, q, kind, None, limit, before, region, span=span)}
 
 
 @router.get("/feeds")
@@ -474,17 +470,23 @@ def add_feed(body: FeedIn, request: Request) -> dict[str, Any]:
 
 @router.patch("/feeds/{n}")
 def feed_on(n: int, body: OnIn, request: Request) -> dict[str, Any]:
-    need_owner(request)
-    L(request).db.x("UPDATE feeds SET on_=? WHERE id=?", (int(body.on), n))
+    c = need_owner(request)
+    db = L(request).db
+    with db.tx():
+        row = db.one("SELECT id, name, url, on_ FROM feeds WHERE id=?", (n,))
+        if row and bool(row["on_"]) != bool(body.on):
+            db.x("UPDATE feeds SET on_=? WHERE id=?", (int(body.on), n))
+            from urllib.parse import urlsplit  # noqa: PLC0415
+            host = urlsplit(row["url"]).hostname or row["name"]
+            changes.record(db, c.actor, "feed.updated", f"feed:{n}", changes.safe_title(host, "News feed"), "Switched on" if body.on else "Switched off")
     return {"ok": True}
 
 
 # ---------------------------------------------------------------- watches and alerts
 
 @router.get("/watches")
-def watches(request: Request) -> dict[str, Any]:
-    current(request)
-    return {"watches": L(request).watches.all()}
+def watches(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked)) -> dict[str, Any]:
+    return {"watches": L(request).watches.all(span=span)}
 
 
 @router.post("/watches")
@@ -513,10 +515,9 @@ def run_watch(n: int, request: Request) -> dict[str, Any]:
 
 
 @router.get("/alerts")
-def alerts(request: Request, unread: bool = False, since: int = 0, limit: int = 60, quiet: bool = False) -> dict[str, Any]:
-    current(request)
+def alerts(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked), unread: bool = False, since: int = 0, limit: int = 60, quiet: bool = False) -> dict[str, Any]:
     x = L(request)
-    return {"alerts": x.watches.alerts(limit, unread, since, quiet=quiet), "unread": x.watches.unread(), "newest": x.db.val("SELECT MAX(n) FROM alerts", default=0)}
+    return {"alerts": x.watches.alerts(limit, unread, since, quiet=quiet, span=span), "unread": x.watches.unread(), "newest": x.db.val("SELECT MAX(n) FROM alerts", default=0)}
 
 
 @router.post("/alerts/read")
@@ -530,9 +531,8 @@ def read_alerts(body: ReadIn, request: Request) -> dict[str, Any]:
 # ---------------------------------------------------------------- research
 
 @router.get("/pages")
-def pages(request: Request, kind: str = "", q: str = "", stock: str = "", status: str = "") -> dict[str, Any]:
-    current(request)
-    return {"pages": L(request).pages(kind, q, stock, status)}
+def pages(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked), kind: str = "", q: str = "", stock: str = "", status: str = "") -> dict[str, Any]:
+    return {"pages": L(request).pages(kind, q, stock, status, span=span)}
 
 
 @router.post("/pages")
@@ -558,9 +558,8 @@ def page_version(ref: str, v: int, request: Request) -> dict[str, Any]:
 
 
 @router.get("/comparisons")
-def comparisons(request: Request) -> dict[str, Any]:
-    current(request)
-    return {"comparisons": L(request).comparisons()}
+def comparisons(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked)) -> dict[str, Any]:
+    return {"comparisons": L(request).comparisons(span=span)}
 
 
 @router.post("/comparisons")
@@ -585,9 +584,8 @@ def keep_comparison(n: int, request: Request) -> dict[str, Any]:
 
 
 @router.get("/collections")
-def collections(request: Request) -> dict[str, Any]:
-    current(request)
-    return {"collections": L(request).collections()}
+def collections(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked)) -> dict[str, Any]:
+    return {"collections": L(request).collections(span=span)}
 
 
 @router.post("/collections")
@@ -617,9 +615,8 @@ def uncollect(ref: str, kind: str, item: str, request: Request) -> dict[str, Any
 
 
 @router.get("/ducks/{stock_}")
-def ducks(stock_: str, request: Request) -> dict[str, Any]:
-    current(request)
-    return {"ducks": L(request).ducks(L(request).m.resolve(stock_)["id"])}
+def ducks(stock_: str, request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked)) -> dict[str, Any]:
+    return {"ducks": L(request).ducks(L(request).m.resolve(stock_)["id"], span=span)}
 
 
 @router.post("/ducks")
@@ -633,9 +630,8 @@ def edit_duck(n: int, body: DuckPatch, request: Request) -> dict[str, Any]:
 
 
 @router.get("/decisions")
-def decisions(request: Request) -> dict[str, Any]:
-    current(request)
-    return {"decisions": L(request).decisions()}
+def decisions(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked)) -> dict[str, Any]:
+    return {"decisions": L(request).decisions(span=span)}
 
 
 @router.post("/decisions")
@@ -660,10 +656,9 @@ def remove(table: str, n: int, request: Request) -> dict[str, Any]:
 # ---------------------------------------------------------------- agents
 
 @router.get("/tasks")
-def tasks(request: Request, status: str = "") -> dict[str, Any]:
-    current(request)
+def tasks(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked), status: str = "") -> dict[str, Any]:
     a = request.app.state.agents
-    return {"tasks": a.list(status), "workers": a.workers()}
+    return {"tasks": a.list(status, span=span), "workers": a.workers()}
 
 
 @router.post("/tasks")
@@ -738,9 +733,21 @@ def provider_on(pid: str, body: OnIn, request: Request) -> dict[str, Any]:
 
 
 @router.get("/activity")
-def activity(request: Request, limit: int = 80) -> dict[str, Any]:
-    current(request)
-    return {"activity": L(request).activity(limit)}
+def activity(request: Request, c: Ctx = Depends(current), span: changes.Span = Depends(changes.asked), limit: int = 80) -> dict[str, Any]:
+    return {"activity": L(request).activity(limit, span=span)}
+
+
+@router.get("/changes")
+def list_changes(
+    request: Request,
+    c: Ctx = Depends(current),
+    span: changes.Span = Depends(changes.asked),
+    kinds: str | None = None,
+    actor: str | None = None,
+    limit: int = 50,
+    cursor: str | None = None,
+) -> dict[str, Any]:
+    return changes.listing(L(request).db, c.uid, span, kinds=kinds, actor=actor, limit=limit, cursor=cursor)
 
 
 @router.post("/activity/{n}/undo")
