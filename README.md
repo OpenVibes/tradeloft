@@ -11,8 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="https://tradeloft-app.vercel.app"><b>Website</b></a> ·
-  <a href="https://tradeloft-app.vercel.app/#film"><b>Film</b></a> ·
+  <a href="https://tradeloft.servewell.site/"><b>Website</b></a> ·
+  <a href="https://tradeloft.servewell.site/#film"><b>Film</b></a> ·
+  <a href="https://github.com/OpenVibes/tradeloft/releases/latest">Download</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#connect-an-agent">Connect an agent</a> ·
   <a href="#where-the-data-comes-from">Data sources</a> ·
@@ -83,11 +84,11 @@ The web app fits a phone's screen, and there is an Android app (10 or newer) in 
 | <img src="docs/screenshots/app-today.webp" alt="Android app, Today: what you own and what needs your eyes"> | <img src="docs/screenshots/app-portfolio.webp" alt="Android app, a portfolio beside the same money in NIFTY 50"> | <img src="docs/screenshots/app-stock.webp" alt="Android app, a stock with the reason for today's move and how much of it is owned"> | <img src="docs/screenshots/app-picks.webp" alt="Android app, a pick with reasons, the case against and a plan"> |
 | <img src="docs/screenshots/app-compare.webp" alt="Android app, two stocks over six horizons and who is clearly ahead"> | <img src="docs/screenshots/app-white.webp" alt="Android app, the portfolio in white"> | <img src="docs/screenshots/app-simple.webp" alt="Android app, the watchlist in black with the simple look"> | <img src="docs/screenshots/app-crypto.webp" alt="Android app, only the coins, each with what was paid for it and in which currency"> |
 
-The [latest release](https://github.com/OpenVibes/tradeloft/releases/latest) has it as `Tradeloft-android.apk`. To build it yourself: `android/build.sh debug`, or `release` with a signing key made by `android/make-key.sh`.
+Get [`Tradeloft-android.apk`](https://github.com/OpenVibes/tradeloft/releases/latest/download/Tradeloft-android.apk) from the latest release. To build it yourself: `android/build.sh debug`, or `release` with a signing key made by `android/make-key.sh`.
 
 ## Quick start
 
-The repository is private for now, so cloning takes an account with access. You need Docker with Compose v2 on a machine you own. [Ollama](https://ollama.com) on the same machine is optional: with it, a local model labels headlines as good or bad news. It never does research: questions go to Claude or Codex.
+You need Docker with Compose v2 on a machine you own. [Ollama](https://ollama.com) on the same machine is optional: with it, a local model labels headlines as good or bad news. It never does research: questions go to Claude or Codex.
 
 ```bash
 git clone https://github.com/OpenVibes/tradeloft
@@ -99,12 +100,15 @@ Open `http://<server>:8720/app/` and create the first account. It owns the serve
 
 The first start downloads the list of Indian and US stocks and ten years of prices for what you follow. Reading all 500 stocks for Picks takes a few minutes.
 
-To look around first with invented data:
+To look around first with invented data, you need only Python 3.12 or newer. From the repository's folder:
 
 ```bash
-pip install .
-tradeloft demo
+python3 -m venv .venv
+.venv/bin/pip install .
+.venv/bin/tradeloft demo
 ```
+
+It prints the address and a login.
 
 ## Connect an agent
 
@@ -221,7 +225,7 @@ android/            the phone app (Kotlin, Compose)
 CONTRACT.md         the API the apps rely on
 ```
 
-`server/deploy.sh <ssh-host>` copies the project to a server, builds it, runs the tests in the image and restarts only if they pass. `site/deploy.sh preview` puts the page on a Vercel preview address, and `site/deploy.sh` on https://tradeloft-app.vercel.app.
+`server/deploy.sh <ssh-host>` copies the project to a server, builds it, runs the tests in the image and restarts only if they pass. `site/deploy.sh preview` puts the page on a Vercel preview address, and `site/deploy.sh` on https://tradeloft.servewell.site.
 
 ## Licence
 

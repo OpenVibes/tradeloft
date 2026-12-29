@@ -2,10 +2,10 @@
 # Deploys the landing page to Vercel (project "tradeloft"), production by default.
 # The page itself is ../tradeloft_server/web/landing, because every server shows it at "/" too. This folder only adds
 # Vercel's settings.
-#   ./deploy.sh            production: https://tradeloft-app.vercel.app
+#   ./deploy.sh            production: https://tradeloft.servewell.site
 #   ./deploy.sh preview    a preview URL to check first
-# The repo is private, so this does not use Vercel's Git integration. It copies the site to a temporary
-# folder outside the repo and deploys from there, so no git metadata is sent with the upload.
+# This does not use Vercel's Git integration. It copies the site to a temporary folder outside the repo and
+# deploys from there, so no git metadata is sent with the upload.
 # Sign in once with: npx vercel login
 set -e
 cd "$(dirname "$0")"

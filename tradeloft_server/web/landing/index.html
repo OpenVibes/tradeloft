@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tradeloft: get your ducks in a row</title>
-<meta name="description" content="A self-hosted research desk for Indian stocks and whatever moves them from abroad. It watches prices, news and trends, compares companies from a day to ten years, and gives your AI agents 59 tools.">
+<meta name="description" content="A self-hosted research desk for Indian stocks and whatever moves them from abroad. It watches prices, news and trends, compares companies from a day to ten years, and gives your AI agents 60 tools.">
+<link rel="canonical" href="https://tradeloft.servewell.site/">
 <meta name="theme-color" content="#14343b">
 <meta property="og:title" content="Tradeloft: get your ducks in a row">
 <meta property="og:description" content="A self-hosted research desk for Indian stocks and whatever moves them from abroad.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://tradeloft-app.vercel.app/">
-<meta property="og:image" content="https://tradeloft-app.vercel.app/assets/og.jpg">
+<meta property="og:url" content="https://tradeloft.servewell.site/">
+<meta property="og:image" content="https://tradeloft.servewell.site/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -20,7 +21,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top"><a class="brand" href="#top"><img src="assets/icon.svg" width="34" height="34" alt=""><span>Tradeloft</span></a><nav aria-label="Page"><a href="#film">Film</a><a href="#look">Look inside</a><a href="#wont">Limits</a><a href="#run">How it runs</a></nav><a class="btn small" href="#beta" data-app>Private beta</a></header>
+<header class="top"><a class="brand" href="#top"><img src="assets/icon.svg" width="34" height="34" alt=""><span>Tradeloft</span></a><nav aria-label="Page"><a href="#film">Film</a><a href="#look">Look inside</a><a href="#wont">Limits</a><a href="#run">How it runs</a><a href="#install">Install</a></nav><a class="btn small" href="https://github.com/OpenVibes/tradeloft" data-app>GitHub</a></header>
 
 <main>
 <div class="story" id="top">
@@ -48,7 +49,7 @@
   </div></section>
   <section class="beat right"><div class="say">
     <h2>Your agents do the legwork.</h2>
-    <p>Claude, Codex or another agent gets 59 tools: prices, filings, screens, comparisons, pages, your portfolio. What they write stays a draft until you keep it.</p>
+    <p>Claude, Codex or another agent gets 60 tools: prices, filings, screens, comparisons, pages, your portfolio. What they write stays a draft until you keep it.</p>
   </div></section>
 </div>
 
@@ -83,19 +84,27 @@
     <p class="lead">On a machine you own, in Docker. No account anywhere else, and it works before you add a single API key.</p>
     <ol>
       <li><b>The server keeps watch</b><p>It fetches prices, filings and news day and night, dates every turn of a trend, and closes the books after the market does. You open it in a browser, and only over your own private network.</p></li>
-      <li><b>Your agents get the tools</b><p>One address gives Claude, Codex or another agent 59 tools to read, compare and write with. Whatever they write waits for you as a draft.</p></li>
+      <li><b>Your agents get the tools</b><p>One address gives Claude, Codex or another agent 60 tools to read, compare and write with. Whatever they write waits for you as a draft.</p></li>
       <li><b>Your phone rings when it matters</b><p>The Android app talks to your server and nobody else's. It rings for what you said is urgent. The rest waits in the list, or for the note after the close.</p></li>
     </ol>
   </section>
 
-  <section class="beta" id="beta">
-    <h2>It's a private beta</h2>
-    <p class="lead">Tradeloft follows one home server's watchlist for now. If you'd like to see what else runs there, <a href="https://servewell.site/">the other apps are here</a>.</p>
+  <section class="run" id="install">
+    <h2>Run your own</h2>
+    <p class="lead">It's open source, MIT licensed. You need Docker with Compose v2 and a private network such as Tailscale.</p>
+    <ol>
+      <li><b>Start the server</b><p>It listens on port 8720. The first start fetches the stock lists and ten years of prices for what you follow.</p><div class="code"><pre>git clone https://github.com/OpenVibes/tradeloft
+cd tradeloft/server
+docker compose up -d --build</pre><button class="copy" type="button" aria-label="Copy the server commands">Copy</button></div></li>
+      <li><b>Make the first account</b><p>It owns the server, and sign-up closes behind it. The same address goes into the <a href="https://github.com/OpenVibes/tradeloft/releases/latest/download/Tradeloft-android.apk">Android app</a> (Android 10 or newer).</p><div class="code"><pre>http://&lt;server&gt;:8720/app/</pre><button class="copy" type="button" aria-label="Copy the address">Copy</button></div></li>
+      <li><b>Let an agent in</b><p>Make a key under Settings, Agents and keys. This is the line for Claude Code.</p><div class="code"><pre>claude mcp add --transport http -s user tradeloft http://&lt;server&gt;:8720/mcp --header "Authorization: Bearer &lt;key&gt;"</pre><button class="copy" type="button" aria-label="Copy the Claude Code command">Copy</button></div></li>
+    </ol>
+    <p class="lead">Want to look around first? The <a href="https://github.com/OpenVibes/tradeloft#quick-start">quick start</a> has a demo with invented companies. The rest of the family is on <a href="https://servewell.site/">servewell.site</a>.</p>
   </section>
 </div>
 </main>
 
-<footer><img src="assets/icon.svg" width="44" height="44" alt=""><p>Part of OpenVibes. Not affiliated with NSE, BSE or any data provider. Not investment advice.</p></footer>
+<footer><img src="assets/icon.svg" width="44" height="44" alt=""><p>MIT licensed. Part of OpenVibes. <a href="https://github.com/OpenVibes/tradeloft">Source on GitHub</a></p><p>Not affiliated with NSE, BSE or any data provider. Not investment advice.</p></footer>
 <script type="module" src="main.js"></script>
 </body>
 </html>

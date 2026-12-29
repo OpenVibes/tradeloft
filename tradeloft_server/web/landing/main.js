@@ -61,5 +61,12 @@ function close() {
 $$(".t").forEach((t) => { t.onclick = () => open(+t.dataset.n); });
 addEventListener("keydown", (e) => { if (!shown) return; if (e.key === "Escape") close(); else if (e.key === "ArrowRight") turn(1); else if (e.key === "ArrowLeft") turn(-1); });
 
+// Copy buttons. A page on plain http has no clipboard API, so a hidden text field does it there.
+$$(".copy").forEach((b) => { b.onclick = async () => {
+  const text = $("pre", b.parentElement).textContent; let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch { const f = document.createElement("textarea"); f.value = text; f.style.cssText = "position:fixed;opacity:0"; document.body.append(f); f.select(); ok = document.execCommand("copy"); f.remove(); b.focus({ preventScroll: true }); }
+  b.textContent = ok ? "Copied" : "Select it"; setTimeout(() => { b.textContent = "Copy"; }, 1600);
+}; });
+
 // Served by a running Tradeloft, the buttons open it. The public page has no server behind it.
 if (!/\.(vercel\.app|servewell\.site)$/.test(location.hostname)) fetch("/api/v1/health").then((r) => r.ok ? r.json() : null).then((h) => { if (h?.app === "tradeloft") $$("[data-app]").forEach((a) => { a.href = "/app/"; a.textContent = "Open the app"; }); }).catch(() => {});
